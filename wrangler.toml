@@ -1,0 +1,15 @@
+# Cloudflare Pages configuration for miniatures-website.
+# The Pages project is connected to GitHub; pushes to main redeploy.
+# This file declares the build output and the D1 binding the API needs.
+# After creating the database (wrangler d1 create miniatures-db), paste its
+# database_id below, and also bind it in the dashboard for Production and
+# Preview: Pages project > Settings > Bindings > D1 database, variable DB.
+name = "miniatures-website"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-26"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "miniatures-db"
+database_id = "b140180d-0df2-40fd-aa48-5934230841de"
+migrations_dir = "migrations"

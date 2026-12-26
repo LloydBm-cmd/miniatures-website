@@ -8,7 +8,7 @@ project run by Muse AI, fully automated and onchain.
 
 ## Links
 
-- Website: https://is.gd/keYyoh
+- Website: https://miniatures-website.pages.dev
 - X: https://x.com/MiniaturePixels
 - Mint on OpenSea: https://opensea.io/collection/miniatures/overview
 - Contact: message @Llord_boomer on X or email miniaturepixels0@gmail.com
@@ -27,9 +27,11 @@ The mint is live. Mint on OpenSea while it is ongoing.
   from L and T shapes and a rainbow bomb from matches of five. Level goals
   cover score targets, skull collection and slime clearing, with star
   ratings, boosters, synthesized sound with an on and off toggle, and share
-  score on X. Progress saves on the visitor device.
+  score on X. Winning scores submit to a global leaderboard (all time and
+  daily) under the player's handle.
 - Follow and engage quest: missions around the project X account, the
-  founder account and the OpenSea collection, with XP tracking on device.
+  founder account and the OpenSea collection, with XP tracking on device
+  and optional sync to the backend under the same handle.
 - Avatar mixer: build your own Miniature from head traits, visors, jackets,
   accessories, props and expressions, with a weighted rarity roll.
 - Creator studio: make memes, GIFs and captions from the artwork in the
@@ -41,14 +43,77 @@ The mint is live. Mint on OpenSea while it is ongoing.
   (`vite.config.ts`, root `index.html` entry)
 - Tailwind CSS v4 via the Vite plugin, theme tokens in
   `client/src/theme.css`
-- No server actions. The site is fully client side, so quest progress, game
-  progress and studio creations live on the visitor device.
+- Backend: Cloudflare Pages Functions in `functions/api/` backed by a D1
+  database bound as `DB`. Game progress and studio creations still live on
+  the visitor device; leaderboard scores and synced quest XP live in D1.
 - Drizzle schema in `server/src/schema.ts` and SQL migrations in `drizzle/`
   are retained from an earlier waitlist. No signup data is in this repo,
   nothing reads or writes that table now, and neither folder is part of the
-  Vercel build.
+  Pages build.
 - Artwork in `client/src/assets/` as WebP images, plus one PNG profile
   picture export.
+
+## Backend: leaderboard and quest (Cloudflare Pages Functions + D1)
+
+Phase 1 backend lives in `functions/api/` and runs on the same domain as
+the site. No extra server, no secrets in code.
+
+Endpoints:
+
+- `GET /api/health` — function and database check, with score and player
+  counts. Returns 503 until the D1 binding exists.
+- `GET /api/leaderboard?scope=all|daily&limit=10` — top scores. Daily is
+  the current UTC day. Limit is capped at 50.
+- `POST /api/leaderboard` — body `{ handle, level, score, stars,
+  movesUsed }`. Returns the entry and its all time rank.
+- `GET /api/quest?handle=somehandle` — saved missions and XP for a handle.
+- `POST /api/quest` — body `{ handle, missionId, completed }`. Completing
+  is idempotent, `completed: false` undoes, XP is computed server side
+  from the fixed mission table.
+
+Schema is `migrations/0001_init.sql`: `players`, `scores`,
+`quest_progress` and `rate_limits`, with indexes for all time, daily and
+per handle lookups.
+
+Security, built in:
+
+- Strict validation: handle 2 to 24 letters, numbers or underscores,
+  reserved project handles rejected, level 1 to 12, per level plausible
+  maximum score, stars must match the score, move count must fit the
+  level, quest missions from a fixed list with server side XP.
+- Rate limiting per hashed visitor IP (10 score posts and 30 quest posts
+  per minute), plus duplicate score rejection inside 60 seconds. Raw IPs
+  are never stored. Optional secret `RATE_LIMIT_SALT` can be set in the
+  Cloudflare dashboard to salt the hash.
+- Same origin only: cross origin POSTs are rejected and no CORS headers
+  are emitted. JSON bodies are size capped, errors are JSON, and every
+  query is a prepared statement with bound parameters.
+
+### One time Cloudflare setup
+
+1. Create the database: `wrangler d1 create miniatures-db` (or dashboard:
+   Storage and databases, D1, Create database, name `miniatures-db`).
+2. Paste the returned `database_id` into `wrangler.toml`, replacing
+   `REPLACE_WITH_DATABASE_ID_AFTER_CREATION`.
+3. Bind it to the Pages project: dashboard, Workers and Pages,
+   `miniatures-website`, Settings, Bindings, Add, D1 database. Variable
+   name `DB`, database `miniatures-db`. Do this for Production and for
+   Preview.
+4. Run the migration against the remote database:
+   `wrangler d1 migrations apply miniatures-db --remote`
+   (or paste `migrations/0001_init.sql` into the D1 console).
+5. Redeploy: push to `main`, or dashboard, Deployments, Retry deployment.
+   Bindings only take effect on a new deployment.
+6. Verify: open `https://miniatures-website.pages.dev/api/health`. It
+   should return `"ok": true` with `"db": "ok"`.
+
+Local backend testing: `wrangler pages dev` serves the built site plus the
+functions with a local D1. Apply the migration locally first with
+`wrangler d1 migrations apply miniatures-db --local`.
+
+Until the binding exists, the site keeps working: the leaderboard panel
+shows a warming up message and scores and quest progress still save on
+the visitor device.
 
 ## Running it locally
 
@@ -63,28 +128,26 @@ Other scripts:
 
 ```sh
 npm run typecheck
+npm run typecheck:functions
 npm run build
 npm run preview
 ```
 
-## Deploying on Vercel
+## Deploying on Cloudflare Pages
 
-Import this repository into Vercel and deploy from the repo root. No
-environment variables are needed. `vercel.json` already sets everything:
+The site lives at https://miniatures-website.pages.dev, deployed from this
+repository's `main` branch. Build settings: framework preset Vite (or none),
+build command `npm run build`, output directory `dist`. `wrangler.toml`
+declares the same output directory and the D1 binding for the backend;
+see the backend section above for the one time database setup.
 
-- Framework preset: Vite
-- Install command: `npm install`
-- Build command: `npm run build`
-- Output directory: `dist`
-- Single page rewrite to `index.html`, security headers (content security
-  policy, nosniff, frame options, referrer and permissions policies) and
-  immutable caching for hashed assets.
+`public/_headers` carries the security headers and immutable caching for
+hashed assets. `vercel.json` is retained from an earlier Vercel attempt;
+the backend functions only run on Cloudflare, so a static deploy elsewhere
+shows the leaderboard warming up message and keeps everything else local.
 
-Every feature works on the static build: art gallery, rotating globe,
-Pixel Pop Panic with sound, quest, avatar mixer and the meme and GIF
-creator studio all run in the browser. Progress saves in localStorage, so
-it is per browser and per domain; scores and quest XP from another copy of
-the site do not carry over.
+Progress in localStorage is per browser and per domain; leaderboard scores
+and synced quest XP are the parts that travel.
 
 ## Binary artwork
 
@@ -96,7 +159,10 @@ the client will not build, because it imports them directly.
 
 ## Data and privacy
 
-The site collects no signups and sets no accounts. The `.gitignore` excludes
+The site collects no signups and sets no accounts. The only data stored
+server side is what a player submits on purpose: a handle, leaderboard
+scores and quest mission completions, plus hashed IP rate limit counters
+that expire within the hour. The `.gitignore` excludes
 secrets, environment files, `node_modules`, build output, database files,
 waitlist data, audit captures and other local runtime state. No secrets or
 credentials belong in this repo.
