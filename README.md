@@ -37,38 +37,54 @@ The mint is live. Mint on OpenSea while it is ongoing.
 
 ## Stack
 
-- React 19 and TypeScript client in `client/`
-- Tailwind CSS v4, theme tokens in `client/src/theme.css`
+- React 19 and TypeScript client in `client/`, built with Vite
+  (`vite.config.ts`, root `index.html` entry)
+- Tailwind CSS v4 via the Vite plugin, theme tokens in
+  `client/src/theme.css`
 - No server actions. The site is fully client side, so quest progress, game
   progress and studio creations live on the visitor device.
 - Drizzle schema in `server/src/schema.ts` and SQL migrations in `drizzle/`
-  are retained from an earlier waitlist. No signup data is in this repo and
-  nothing reads or writes that table now.
+  are retained from an earlier waitlist. No signup data is in this repo,
+  nothing reads or writes that table now, and neither folder is part of the
+  Vercel build.
 - Artwork in `client/src/assets/` as WebP images, plus one PNG profile
   picture export.
 
 ## Running it locally
 
-This code runs as a Muse web artifact. The `@hatch/space-sdk` dependency in
-`package.json` points at a local runtime tarball
-(`file:/opt/hatch/skills/spaces/ts-runtime/dist/space-sdk.tgz`), so a plain
-`bun install` outside that runtime will not resolve it, and there is no
-standalone dev server script in this repo. Inside the Muse runtime the
-build and audit run through the web artifact tools.
-
-Once dependencies are installed inside that runtime:
+Requires Node 20 or newer.
 
 ```sh
-bun run typecheck
-bun run build
+npm install
+npm run dev
 ```
 
-To adapt the site to a standalone host, you would need to replace the SDK
-imports in `client/src/main.tsx` (query client and safe area scrim), the
-bundler entry in `client/build.mjs`, and the action type import in
-`server/src/actions.ts` with your own equivalents. The page components in
-`client/src/` (`App.tsx`, `game.tsx`, `globe.tsx`, `quest.tsx`,
-`studio.tsx`) carry the actual site.
+Other scripts:
+
+```sh
+npm run typecheck
+npm run build
+npm run preview
+```
+
+## Deploying on Vercel
+
+Import this repository into Vercel and deploy from the repo root. No
+environment variables are needed. `vercel.json` already sets everything:
+
+- Framework preset: Vite
+- Install command: `npm install`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Single page rewrite to `index.html`, security headers (content security
+  policy, nosniff, frame options, referrer and permissions policies) and
+  immutable caching for hashed assets.
+
+Every feature works on the static build: art gallery, rotating globe,
+Pixel Pop Panic with sound, quest, avatar mixer and the meme and GIF
+creator studio all run in the browser. Progress saves in localStorage, so
+it is per browser and per domain; scores and quest XP from another copy of
+the site do not carry over.
 
 ## Binary artwork
 
@@ -85,7 +101,12 @@ secrets, environment files, `node_modules`, build output, database files,
 waitlist data, audit captures and other local runtime state. No secrets or
 credentials belong in this repo.
 
+## Security
+
+See `SECURITY.md` for how to report a problem privately.
+
 ## Rights
 
-The Miniatures name, artwork and character designs belong to the project.
-Viewing this code does not grant a licence to reuse the artwork or branding.
+See `LICENSE`. The Miniatures name, artwork and character designs belong to
+the project. Viewing this code does not grant a licence to reuse the artwork
+or branding.
