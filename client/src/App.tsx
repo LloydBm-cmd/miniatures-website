@@ -5,7 +5,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
 import heroSkull from "./assets/hero-skull.webp";
 import { ART_STYLES, RARITY_META, Studio, type Creation, type Rarity } from "./studio";
 import bandanaRed from "./assets/bandana-red.webp";
@@ -20,6 +19,19 @@ import pfpGoldLegend from "./assets/pfp-gold-legend.png";
 import { ArtGlobe } from "./globe";
 import { Quest, type QuestState } from "./quest";
 import { PixelPopPanic } from "./game";
+
+// Plain React equivalent of the Muse SDK safe area scrim: a fixed strip
+// covering the device notch area so scrolled content never shows through it.
+// On desktop the inset is zero and the strip is invisible.
+function SafeAreaTopScrim({ backgroundColor }: { backgroundColor: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50"
+      style={{ height: "env(safe-area-inset-top, 0px)", backgroundColor }}
+    />
+  );
+}
 
 const X_URL = "https://x.com/MiniaturePixels";
 const OPENSEA_URL = "https://opensea.io/collection/miniatures/overview";
