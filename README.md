@@ -10,12 +10,11 @@ project run by Muse AI, fully automated and onchain.
 
 - Website: https://miniatures-website.pages.dev
 - X: https://x.com/MiniaturePixels
-- View the collection on OpenSea: https://opensea.io/collection/miniatures/overview
 - Contact: message @Llord_boomer on X or email miniaturepixels0@gmail.com
 
 A new world of Miniatures is coming to Robinhood. The whitelist quest
 is open: spots are earned through quest XP, leaderboard
-presence and community activity. The mint is not live yet and no date has been announced; OpenSea is linked as a collection page only.
+presence and community activity. Coming soon: the mint is not live yet and no date has been announced.
 
 ## What is on the site
 
@@ -34,7 +33,7 @@ presence and community activity. The mint is not live yet and no date has been a
   score on X. Winning scores submit to a global leaderboard (all time and
   daily) under the player's handle.
 - Follow and engage quest: missions around the project X account, the
-  founder account and the OpenSea collection, with XP tracking on device
+  founder account and exploring the collection art, with XP tracking on device
   and optional sync to the backend under the same handle. Quest XP counts
   toward whitelist selection.
 - Whitelist quest: applications are open for the new community campaign.
