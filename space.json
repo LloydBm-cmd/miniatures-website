@@ -1,0 +1,8 @@
+{
+  "description": "An interactive website for the Miniatures NFT project with art, a follow and engage quest, a match three game, and a meme and GIF studio.",
+  "entry": "client/dist/index.html",
+  "name": "Miniatures Website",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "miniatures-website"
+}
