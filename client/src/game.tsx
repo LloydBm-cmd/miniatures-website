@@ -45,6 +45,8 @@ type Goal =
   | { kind: "collect"; type: number; count: number }
   | { kind: "jelly" };
 
+type Difficulty = "hard" | "super";
+
 type Level = {
   name: string;
   blurb: string;
@@ -52,8 +54,14 @@ type Level = {
   target: number;
   types: number;
   goal: Goal;
+  difficulty?: Difficulty;
   jellyCells?: number[];
   jellyDouble?: number[];
+};
+
+const DIFFICULTY_META: Record<Difficulty, { label: string; color: string; ink: string }> = {
+  hard: { label: "HARD", color: "#f97316", ink: "#431407" },
+  super: { label: "SUPER HARD", color: "#ef4444", ink: "#450a0a" },
 };
 
 const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
@@ -80,26 +88,35 @@ function ring(r1: number, r2: number, c1: number, c2: number): number[] {
   return cells;
 }
 
+// Difficulty tuned 2026-12-26 at Lloyd's ask: a little bit hard, saga style.
+// Early levels stay welcoming, later levels carry fewer moves, bigger goals
+// and thicker slime, with HARD and SUPER HARD markers on the map. Win rates
+// were simulated with a greedy bot that cannot use specials or boosters, so
+// real play with blasters, bombs and boosters lands easier than the sim:
+// early levels near certain, hard levels a real fight, super hard levels
+// roughly a coin flip for good play. Backend score validation mirrors the
+// target and moves below; keep server/src/actions.ts and the Cloudflare
+// functions/api/_lib.ts in sync.
 const LEVELS: Level[] = [
-  { name: "First Pop", blurb: "Learn the ropes. Three skulls, one pop.", moves: 20, target: 700, types: 5, goal: { kind: "score" } },
-  { name: "Bandana Row", blurb: "The crew wants a bigger number.", moves: 20, target: 1000, types: 5, goal: { kind: "score" } },
-  { name: "Crew Collection", blurb: "Round up the crew blue skulls.", moves: 22, target: 900, types: 5, goal: { kind: "collect", type: 0, count: 25 } },
-  { name: "Slime Alley", blurb: "Pop skulls on the green slime to clear it.", moves: 22, target: 900, types: 5, goal: { kind: "jelly" }, jellyCells: rect(2, 4, 2, 5) },
-  { name: "Red Alert", blurb: "Red bandanas everywhere. Collect them.", moves: 24, target: 1100, types: 5, goal: { kind: "collect", type: 1, count: 24 } },
-  { name: "Gold Rush", blurb: "Gold legends join the board. They pay 50 a skull.", moves: 24, target: 1400, types: 6, goal: { kind: "collect", type: 5, count: 10 } },
-  { name: "Slime Checker", blurb: "Thick slime in the middle needs two hits.", moves: 25, target: 1400, types: 6, goal: { kind: "jelly" }, jellyCells: checker(1, 6, 1, 6), jellyDouble: rect(3, 4, 3, 4) },
-  { name: "Rainbow Road", blurb: "Chase the rainbow dream skulls.", moves: 25, target: 1500, types: 6, goal: { kind: "collect", type: 3, count: 20 } },
-  { name: "High Score Heist", blurb: "No collecting. Just a fat score target.", moves: 25, target: 2400, types: 6, goal: { kind: "score" } },
-  { name: "Camo Camp", blurb: "Camo skulls hide in plain sight. Bag them.", moves: 26, target: 1600, types: 6, goal: { kind: "collect", type: 2, count: 28 } },
-  { name: "Slime Fortress", blurb: "A slime ring guards the middle. Break through.", moves: 28, target: 1900, types: 6, goal: { kind: "jelly" }, jellyCells: [...ring(1, 6, 1, 6), ...rect(3, 4, 3, 4)], jellyDouble: rect(3, 4, 3, 4) },
-  { name: "Legend Lair", blurb: "The final board. Gold or nothing.", moves: 28, target: 2100, types: 6, goal: { kind: "collect", type: 5, count: 16 } },
+  { name: "First Pop", blurb: "Learn the ropes. Three skulls, one pop.", moves: 16, target: 1000, types: 5, goal: { kind: "score" } },
+  { name: "Bandana Row", blurb: "The crew wants a bigger number.", moves: 16, target: 1500, types: 5, goal: { kind: "score" } },
+  { name: "Crew Collection", blurb: "Round up the crew blue skulls.", moves: 20, target: 2400, types: 5, goal: { kind: "collect", type: 0, count: 28 } },
+  { name: "Slime Alley", blurb: "Hard level. Thick slime, double thick in the middle. Pop skulls on it to clear it.", moves: 18, target: 2000, types: 5, goal: { kind: "jelly" }, difficulty: "hard", jellyCells: rect(1, 6, 2, 5), jellyDouble: rect(3, 4, 3, 4) },
+  { name: "Red Alert", blurb: "Red bandanas everywhere. Collect them.", moves: 20, target: 2400, types: 5, goal: { kind: "collect", type: 1, count: 30 } },
+  { name: "Gold Rush", blurb: "Hard level. Gold legends join the board and pay 50 a skull. Bag plenty, moves are tight.", moves: 18, target: 2200, types: 6, goal: { kind: "collect", type: 5, count: 18 }, difficulty: "hard" },
+  { name: "Slime Checker", blurb: "Hard level. Slime checkerboard, thick in the middle needs two hits.", moves: 20, target: 2400, types: 6, goal: { kind: "jelly" }, difficulty: "hard", jellyCells: checker(1, 6, 1, 6), jellyDouble: rect(3, 4, 3, 4) },
+  { name: "Rainbow Road", blurb: "Chase the rainbow dream skulls.", moves: 20, target: 2400, types: 6, goal: { kind: "collect", type: 3, count: 18 } },
+  { name: "High Score Heist", blurb: "Super hard level. No collecting, just a fat score target and not many moves to chase it.", moves: 18, target: 3600, types: 6, goal: { kind: "score" }, difficulty: "super" },
+  { name: "Camo Camp", blurb: "Hard level. Camo skulls hide in plain sight. Bag them before moves run dry.", moves: 20, target: 2400, types: 6, goal: { kind: "collect", type: 2, count: 22 }, difficulty: "hard" },
+  { name: "Slime Fortress", blurb: "Super hard level. A slime ring guards a double thick middle. Break through.", moves: 22, target: 2600, types: 6, goal: { kind: "jelly" }, difficulty: "super", jellyCells: [...ring(1, 6, 1, 6), ...rect(3, 4, 3, 4)], jellyDouble: rect(3, 4, 3, 4) },
+  { name: "Legend Lair", blurb: "Super hard final board. Gold or nothing, and the lair does not hand it over.", moves: 22, target: 2600, types: 6, goal: { kind: "collect", type: 5, count: 24 }, difficulty: "super" },
 ];
 
 const FALLBACK_LEVEL: Level = {
   name: "First Pop",
   blurb: "Learn the ropes.",
-  moves: 20,
-  target: 700,
+  moves: 16,
+  target: 1000,
   types: 5,
   goal: { kind: "score" },
 };
@@ -542,7 +559,7 @@ export function PixelPopPanic() {
     setSubmitState("idle");
     setSubmitMessage("");
     setMessage(
-      `Level ${index + 1}. ${goalText(config)} in ${config.moves} moves. Swipe or tap two neighbours to swap.`,
+      `Level ${index + 1}${config.difficulty ? `, ${DIFFICULTY_META[config.difficulty].label.toLowerCase()}` : ""}. ${goalText(config)} in ${config.moves} moves. Swipe or tap two neighbours to swap.`,
     );
   }
 
@@ -1141,7 +1158,9 @@ export function PixelPopPanic() {
         Twelve levels of glossy skull popping. Swap neighbours to match three, chain
         cascades for combo multipliers, build striped blasters from matches of four and
         a rainbow bomb from matches of five. Clear slime, collect crews, chase three
-        stars on every level and spend boosters when the board turns mean. Progress
+        stars on every level and spend boosters when the board turns mean. Later
+        levels bite: orange HARD and red SUPER HARD boards carry fewer moves,
+        bigger goals and thicker slime. Progress
         saves on this device, and winning scores can go straight onto the global
         leaderboard below.
       </p>
@@ -1176,8 +1195,8 @@ export function PixelPopPanic() {
                 const isCurrent = index + 1 === progress.unlocked && stars === 0;
                 const isSelected = selectedLevel === index;
                 return (
+                  <span key={index} className="relative z-10 mx-auto block w-[68px] sm:w-[80px]">
                   <button
-                    key={index}
                     type="button"
                     role="listitem"
                     disabled={locked}
@@ -1185,9 +1204,9 @@ export function PixelPopPanic() {
                       playSound("select");
                       setSelectedLevel(index);
                     }}
-                    aria-label={`Level ${index + 1}, ${config.name}${locked ? ", locked" : `, ${stars} stars`}`}
+                    aria-label={`Level ${index + 1}, ${config.name}${config.difficulty ? `, ${DIFFICULTY_META[config.difficulty].label.toLowerCase()} level` : ""}${locked ? ", locked" : `, ${stars} stars`}`}
                     aria-pressed={isSelected}
-                    className={`relative z-10 mx-auto flex h-[76px] w-[68px] flex-col items-center justify-center rounded-full border-4 sm:h-[88px] sm:w-[80px] ${
+                    className={`flex h-[76px] w-[68px] flex-col items-center justify-center rounded-full border-4 sm:h-[88px] sm:w-[80px] ${
                       isCurrent ? "game-node-current" : ""
                     } ${locked ? "opacity-45 saturate-0" : ""}`}
                     style={{
@@ -1207,24 +1226,56 @@ export function PixelPopPanic() {
                       {locked ? "LOCK" : "★".repeat(stars) + "☆".repeat(3 - stars)}
                     </span>
                   </button>
+                  {config.difficulty && (
+                    <span
+                      aria-hidden="true"
+                      className="font-pixel pointer-events-none absolute -bottom-3 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap px-1.5 py-1 text-[7px] leading-none"
+                      style={{
+                        background: DIFFICULTY_META[config.difficulty].color,
+                        color: DIFFICULTY_META[config.difficulty].ink,
+                        boxShadow: "0 3px 0 0 rgba(0,0,0,0.85)",
+                      }}
+                    >
+                      {DIFFICULTY_META[config.difficulty].label}
+                    </span>
+                  )}
+                  </span>
                 );
               })}
             </div>
             <p className="relative mt-6 text-center text-sm text-[var(--dim)]">
               Clear a level to unlock the next. Three stars earns a bonus hammer.
+              Orange HARD and red SUPER HARD levels bite harder, bring boosters.
             </p>
           </div>
 
           <div className="grid gap-4">
             <div className="bg-[var(--surface)] p-6" style={{ boxShadow: "inset 0 6px 0 0 var(--pink)" }}>
-              <p className="font-pixel text-[10px] leading-relaxed text-[var(--cyan)]">
+              <p className="font-pixel flex flex-wrap items-center gap-2 text-[10px] leading-relaxed text-[var(--cyan)]">
                 LEVEL {selectedLevel + 1} OF {LEVELS.length}
+                {detailLevel.difficulty && (
+                  <span
+                    className="px-2 py-1 text-[8px] leading-none"
+                    style={{
+                      background: DIFFICULTY_META[detailLevel.difficulty].color,
+                      color: DIFFICULTY_META[detailLevel.difficulty].ink,
+                    }}
+                  >
+                    {DIFFICULTY_META[detailLevel.difficulty].label}
+                  </span>
+                )}
               </p>
               <h3 className="font-display mt-2 text-3xl">{detailLevel.name.toUpperCase()}</h3>
               <p className="mt-2 leading-relaxed text-[var(--dim)]">{detailLevel.blurb}</p>
               <ul className="mt-4 grid gap-2 text-sm font-semibold">
                 <li>Goal: {goalText(detailLevel)}</li>
                 <li>Moves: {detailLevel.moves}</li>
+                {detailLevel.difficulty && (
+                  <li>
+                    {DIFFICULTY_META[detailLevel.difficulty].label} level. Fewer moves,
+                    bigger goal. Save a booster for the endgame.
+                  </li>
+                )}
                 <li>
                   Stars at {detailLevel.target.toLocaleString()} ·{" "}
                   {Math.round(detailLevel.target * 1.35).toLocaleString()} ·{" "}

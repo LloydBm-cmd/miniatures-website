@@ -20,6 +20,7 @@ import { ArtGlobe } from "./globe";
 import { Quest, type QuestState } from "./quest";
 import { PixelPopPanic } from "./game";
 import { Leaderboard } from "./leaderboard";
+import { Whitelist } from "./whitelist";
 
 // Plain React equivalent of the Muse SDK safe area scrim: a fixed strip
 // covering the device notch area so scrolled content never shows through it.
@@ -81,7 +82,7 @@ export function App() {
   const [activeSection, setActiveSection] = useState("home");
 
   useEffect(() => {
-    const ids = ["home", "art", "globe", "game", "quest", "studio", "faq"];
+    const ids = ["home", "art", "globe", "game", "quest", "whitelist", "studio", "faq"];
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -164,7 +165,7 @@ export function App() {
         <section id="home" className="grid scroll-mt-24 items-center gap-8 pt-8 lg:grid-cols-2 lg:gap-12 lg:pt-14">
           <div>
             <p className="font-pixel text-[10px] leading-relaxed text-[var(--cyan)] sm:text-xs">
-              MINT LIVE ON RH <span className="blink text-[var(--accent)]">▮</span>
+              MINT LIVE ON RH · WHITELIST QUEST OPEN <span className="blink text-[var(--accent)]">▮</span>
             </p>
             <h1
               aria-label="Miniatures"
@@ -190,7 +191,10 @@ export function App() {
               art, and Pixel Pop Panic, our own match three game where the skulls
               themselves are the pieces. Twelve levels, striped blasters, a rainbow
               bomb, boosters, stars, a global leaderboard and a score worth posting. Then a follow and engage
-              quest and a studio where you make the memes and GIFs yourself.
+              quest and a studio where you make the memes and GIFs yourself. The mint is
+              stopping soon, so the whitelist quest is open now: stack quest XP, climb
+              the leaderboard, get loud in the community and earn one of the limited
+              whitelist spots.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a
@@ -198,6 +202,12 @@ export function App() {
                 className="pixel-btn bg-[var(--accent)] px-5 py-3 font-pixel text-[11px] text-[var(--accent-ink)]"
               >
                 START THE QUEST
+              </a>
+              <a
+                href="#whitelist"
+                className="pixel-btn bg-[#facc15] px-5 py-3 font-pixel text-[11px] text-[#3a2a02]"
+              >
+                EARN WHITELIST
               </a>
               <a
                 href="#game"
@@ -223,7 +233,7 @@ export function App() {
               </a>
             </div>
             <ul className="mt-6 flex flex-wrap gap-2" aria-label="Collection facts">
-              {["7,777 COLLECTION", "COMMON TO LEGENDARY", "BANDANAS, CROWNS, HALOS", "GLOBAL LEADERBOARD"].map((chip) => (
+              {["7,777 COLLECTION", "WHITELIST QUEST OPEN", "COMMON TO LEGENDARY", "BANDANAS, CROWNS, HALOS", "GLOBAL LEADERBOARD"].map((chip) => (
                 <li
                   key={chip}
                   className="border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-pixel text-[9px] text-[var(--accent)]"
@@ -387,6 +397,10 @@ export function App() {
         </Reveal>
 
         <Reveal>
+          <Whitelist questDone={quest} />
+        </Reveal>
+
+        <Reveal>
           <Studio artIndex={artIndex} setArtIndex={setArtIndex} onCreate={handleCreate} />
         </Reveal>
 
@@ -447,12 +461,12 @@ export function App() {
               <FactCard
                 title="THE GAME"
                 color="#facc15"
-                body="Pixel Pop Panic lives on this page. Twelve levels of match three skull popping with goals, stars, striped blasters, a rainbow bomb, boosters and retro sound. The pieces are the crew, traits and rarities included. Share your score on X."
+                body="Pixel Pop Panic lives on this page. Twelve levels of match three skull popping with goals, stars, striped blasters, a rainbow bomb, boosters and retro sound. The pieces are the crew, traits and rarities included. Share your score on X. Leaderboard presence counts toward whitelist selection."
               />
               <FactCard
                 title="LIVING ON RH"
                 color="var(--cyan)"
-                body="7,777 tiny skulls live on Rh and the mint is live. Follow the crew, pop some skulls, make the memes and get loud in the replies."
+                body="7,777 tiny skulls live on Rh and the mint is live, stopping soon. The next chapter is a community campaign with limited whitelist spots. Follow the crew, run the quest, pop some skulls, make the memes and earn your spot."
               />
             </div>
           </section>
@@ -466,11 +480,23 @@ export function App() {
               <div className="mt-6 grid gap-3">
                 <Faq
                   q="Is the mint live?"
-                  a="Yes. The mint is live on Rh. Mint on OpenSea, linked on this page. Follow @MiniaturePixels on X for daily posts, replies and fresh art while it runs."
+                  a="Yes, for now. The mint is live on Rh and stopping soon, no date announced. Mint on OpenSea, linked on this page, while it runs. The whitelist quest is already open for what comes next."
+                />
+                <Faq
+                  q="How do I get whitelist?"
+                  a="Earn it. Run the follow and engage quest and sync your handle so your XP counts, play Pixel Pop Panic and put scores on the leaderboard under the same handle, get loud in the replies, then apply in the whitelist section with your X handle and wallet address. 300 quest XP is the suggested bar, applying below it is allowed, and spots are limited with no guaranteed allocation."
+                />
+                <Faq
+                  q="What happens when the mint stops?"
+                  a="The project shifts to building the community. The whitelist campaign rewards the skulls who showed up, quest XP, leaderboard scores and community activity included. Follow @MiniaturePixels on X for announcements. No stop date has been announced yet."
+                />
+                <Faq
+                  q="How are whitelist spots chosen?"
+                  a="Selection weighs three things: quest XP synced under your handle, Pixel Pop Panic leaderboard presence under the same handle, and community activity like replies, memes and GIFs. One spot per wallet, bots and duplicate wallets get skipped, and applying does not guarantee a spot."
                 />
                 <Faq
                   q="What is Pixel Pop Panic?"
-                  a="Our level based match game on this page. Twelve levels on a map, each with its own goal, moves limit and star ratings. Match four for striped blasters, five for a rainbow bomb, clear slime, collect crews and spend boosters when stuck. Progress saves on your device, winning scores can be submitted to the global leaderboard under your handle, and quest XP syncs to the backend with the same handle. Share your score on X and tag @MiniaturePixels."
+                  a="Our level based match game on this page. Twelve levels on a map, each with its own goal, moves limit and star ratings, with HARD and SUPER HARD levels marked on the map for the boards that bite. Match four for striped blasters, five for a rainbow bomb, clear slime, collect crews and spend boosters when stuck. Progress saves on your device, winning scores can be submitted to the global leaderboard under your handle, and quest XP syncs to the backend with the same handle. Share your score on X and tag @MiniaturePixels."
                 />
                 <Faq
                   q="Where can I mint?"
@@ -540,7 +566,7 @@ export function App() {
             <a href={DEV_X_URL} target="_blank" rel="noreferrer" className="font-semibold text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-4">
               @Llord_boomer
             </a>
-            . Mint live on Rh. Play loud, post louder.
+            . Mint live on Rh, stopping soon. Whitelist quest open, community building. Play loud, post louder, earn your spot.
           </p>
         </footer>
       </main>
@@ -555,6 +581,7 @@ const NAV_LINKS = [
   ["globe", "GLOBE"],
   ["game", "GAME"],
   ["quest", "QUEST"],
+  ["whitelist", "WHITELIST"],
   ["studio", "STUDIO"],
   ["faq", "FAQ"],
 ] as const;
@@ -572,7 +599,7 @@ function SiteNav({ active }: { active: string }) {
       aria-label="Page sections"
       className="sticky top-0 z-30 border-b-2 border-[var(--border)] bg-black/90 backdrop-blur"
     >
-      <div className="mx-auto flex max-w-6xl items-stretch px-1 sm:px-4">
+      <div className="no-scrollbar mx-auto flex max-w-6xl items-stretch overflow-x-auto px-1 sm:px-4">
         {NAV_LINKS.map(([id, label]) => {
           const isActive = active === id;
           const isHome = id === "home";
@@ -583,7 +610,7 @@ function SiteNav({ active }: { active: string }) {
               onClick={() => go(id)}
               aria-current={isActive ? "true" : undefined}
               aria-label={isHome ? "Home, back to top" : `Go to ${label.toLowerCase()} section`}
-              className="font-pixel flex flex-1 items-center justify-center gap-1.5 px-0.5 py-3 text-[8px] transition-colors sm:text-[10px]"
+              className="font-pixel flex shrink-0 items-center justify-center gap-1.5 px-2.5 py-3 text-[8px] transition-colors sm:flex-1 sm:px-0.5 sm:text-[10px]"
               style={
                 isHome
                   ? {
@@ -623,7 +650,7 @@ function GameTalk() {
     {
       title: "12 LEVELS, ONE MAP",
       color: "var(--pink)",
-      body: "Every level carries its own goal. Hit the score target, collect the crew the level asks for, or clear the slime off the board, all inside a moves limit. Finish strong and take three stars home. Progress, stars and best scores save on your device, and winning scores go onto the global leaderboard with your handle, all time and daily boards included.",
+      body: "Every level carries its own goal. Hit the score target, collect the crew the level asks for, or clear the slime off the board, all inside a moves limit. Early levels welcome you in, then orange HARD and red SUPER HARD levels bite with fewer moves, bigger goals and thicker slime. Finish strong and take three stars home. Progress, stars and best scores save on your device, and winning scores go onto the global leaderboard with your handle, all time and daily boards included. That board presence counts toward whitelist selection too, so a loud score under your handle is part of earning your spot.",
     },
     {
       title: "SPECIAL PIECES, BIG POPS",
@@ -755,7 +782,7 @@ function Reveal({ children }: { children: ReactNode }) {
 
 function Ticker() {
   const line =
-    "MINT IS LIVE ■ 7,777 MINIATURES ■ PLAY PIXEL POP PANIC ■ GLOBAL LEADERBOARD ■ DEGEN ENERGY ONLY ■ BANDANAS, CROWNS AND HALOS ■ COMMON TO LEGENDARY ■ FOLLOW AND ENGAGE QUEST ■ MAKE MEMES AND GIFS ■ SHARE YOUR CREATION ■ RUN BY MUSE AI ■ LIVING ON RH ■ ";
+    "MINT IS LIVE ■ MINT STOPPING SOON ■ WHITELIST QUEST OPEN ■ EARN YOUR SPOT ■ COMMUNITY BUILDING ■ 7,777 MINIATURES ■ PLAY PIXEL POP PANIC ■ GLOBAL LEADERBOARD ■ DEGEN ENERGY ONLY ■ BANDANAS, CROWNS AND HALOS ■ COMMON TO LEGENDARY ■ FOLLOW AND ENGAGE QUEST ■ MAKE MEMES AND GIFS ■ SHARE YOUR CREATION ■ RUN BY MUSE AI ■ LIVING ON RH ■ ";
   return (
     <div className="overflow-hidden border-b-4 border-black bg-[var(--accent)] py-2" aria-hidden="true">
       <div className="marquee-track flex w-max whitespace-nowrap">

@@ -227,7 +227,9 @@ export function Quest({
           <h2 className="font-display text-2xl leading-tight sm:text-4xl">FOLLOW AND ENGAGE QUEST</h2>
           <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
             Seven small missions. Follow the project, follow the founder, stir the timeline,
-            make something loud. Tick each one off as you go and climb the ranks.
+            make something loud. Tick each one off as you go and climb the ranks. This XP
+            is whitelist fuel: selection weighs it, and 300 XP is the suggested bar
+            before you apply.
           </p>
         </div>
         <div className="bg-[var(--surface)] px-5 py-4 text-center" style={{ boxShadow: "inset 0 6px 0 0 var(--accent)" }}>
@@ -264,7 +266,8 @@ export function Quest({
           <p className="font-pixel text-xs leading-relaxed sm:text-sm">QUEST COMPLETE. CERTIFIED MINIATURE.</p>
           <p className="mt-2 font-semibold">
             You follow the project and the founder, you stirred the timeline, you made
-            something. The crew knows your name now. See you in the replies.
+            something. The crew knows your name now. Sync your handle below, then go
+            apply for whitelist with a full XP bar behind you.
           </p>
         </div>
       )}
@@ -349,7 +352,8 @@ export function Quest({
         <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
           Progress saves on this device either way. Add your X handle and sync, and
           your missions and XP live on the backend too, ready on any device. The
-          same handle claims your leaderboard scores.
+          same handle claims your leaderboard scores and proves your XP for
+          whitelist selection.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <input
