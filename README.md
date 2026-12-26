@@ -12,7 +12,7 @@ project run by Muse AI, fully automated and onchain.
 - X: https://x.com/MiniaturePixels
 - Contact: message @Llord_boomer on X or email miniaturepixels0@gmail.com
 
-A new world of Miniatures is coming to Robinhood. The whitelist quest
+A new world of art coming to Robinhood. The whitelist quest
 is open: spots are earned through quest XP, leaderboard
 presence and community activity. Coming soon: the mint is not live yet and no date has been announced.
 
@@ -76,15 +76,26 @@ Endpoints:
 - `GET /api/leaderboard?scope=all|daily&limit=10` — top scores. Daily is
   the current UTC day. Limit is capped at 50.
 - `POST /api/leaderboard` — body `{ handle, level, score, stars,
-  movesUsed }`. Returns the entry and its all time rank.
-- `GET /api/quest?handle=somehandle` — saved missions and XP for a handle.
-- `POST /api/quest` — body `{ handle, missionId, completed }`. Completing
-  is idempotent, `completed: false` undoes, XP is computed server side
-  from the fixed mission table.
+  movesUsed, human }`. Returns the entry and its all time rank.
+- `GET /api/quest?handle=somehandle` — saved missions, link submissions
+  and XP for a handle.
+- `POST /api/quest` — body `{ handle, missionId, completed, human }`.
+  Completing is idempotent, `completed: false` undoes, XP is computed
+  server side from the fixed mission table. The `quote-tweet` mission
+  cannot be marked done here; it goes through `/api/quote`.
+- `POST /api/quote` — body `{ handle, url, human }`. Quote tweet mission:
+  the URL must be an `x.com` or `twitter.com` status link belonging to
+  the submitting handle. Stored pending human review; the 125 XP counts
+  only after approval. One submission per handle, a new link goes back
+  to pending.
+- `GET /api/human` — which human verification runs: `turnstile` when the
+  keys below are configured, `challenge` otherwise.
+  `GET /api/human?challenge=1` issues a single use built in check
+  question; the answer never leaves the server.
 - `GET /api/whitelist?handle=somehandle` or `?wallet=0x...` — application
   status (wallet masked) plus live eligibility: quest XP, best score and
   the 300 XP suggested bar. Works before applying too, by handle.
-- `POST /api/whitelist` — body `{ handle, wallet, referralHandle? }`.
+- `POST /api/whitelist` — body `{ handle, wallet, referralHandle?, human }`.
   Wallet must be `0x` plus 40 hex characters, stored lowercase. XP and
   best score snapshots are computed server side. Reapplying with the same
   handle and wallet refreshes the snapshot and returns the existing
@@ -95,8 +106,33 @@ Schema is `migrations/0001_init.sql` (`players`, `scores`,
 `quest_progress`, `rate_limits`) plus `migrations/0002_whitelist.sql`
 (`whitelist_applications`: unique handle and wallet, referral, XP and
 best score snapshots, `status` pending, approved, waitlisted or
-rejected), with indexes for all time, daily, per handle and status
+rejected) plus `migrations/0003_quest_submissions.sql`
+(`quest_submissions`: quote links pending review, one per handle and
+mission; `human_challenges` and `human_passes` for the built in human
+check), with indexes for all time, daily, per handle and status
 lookups.
+
+### How verification works
+
+- Follow, like, repost, reply, create and explore missions are
+  self-attested on the honor system. There is no automatic X API check
+  behind them, and the site says so on every card.
+- The quote tweet mission is link reviewed: the submitted post is
+  opened by a human before its 125 XP counts.
+- Every backend submission (quest sync, quote link, leaderboard score,
+  whitelist application) requires human verification first: Cloudflare
+  Turnstile when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set
+  in the Pages environment (Settings, Variables and secrets; create the
+  widget under Turnstile in the Cloudflare dashboard, hostname
+  `miniatures-website.pages.dev`), otherwise the built in fallback: a
+  server issued single use math question, a honeypot field and a
+  minimum fill time. Forms never break when Turnstile keys are absent.
+  Passing either way returns a 15 minute pass the client reuses, so
+  visitors solve one check per session.
+- Final whitelist selection is manual and reviewed against real X
+  activity under the handle. Duplicate handles and wallets are
+  rejected, XP is computed server side, mission sync is idempotent and
+  submissions are rate limited.
 
 Security, built in:
 
@@ -107,7 +143,8 @@ Security, built in:
   wallets `0x` plus 40 hex with one application per handle and per wallet.
   Full wallets are never echoed back by the API, only masked.
 - Rate limiting per hashed visitor IP (10 score posts, 30 quest posts,
-  5 whitelist applications and 30 whitelist status checks per minute),
+  5 quote link posts, 30 human challenge issues, 5 whitelist
+  applications and 30 whitelist status checks per minute),
   plus duplicate score rejection inside 60 seconds. Raw IPs
   are never stored. Optional secret `RATE_LIMIT_SALT` can be set in the
   Cloudflare dashboard to salt the hash.
@@ -128,8 +165,12 @@ Security, built in:
 4. Run the migrations against the remote database:
    `wrangler d1 migrations apply miniatures-db --remote`
    (or paste `migrations/0001_init.sql`, then
-   `migrations/0002_whitelist.sql`, into the D1 console). The whitelist
-   endpoint answers 503 warming up until `0002` has run.
+   `migrations/0002_whitelist.sql`, then
+   `migrations/0003_quest_submissions.sql`, into the D1 console). The
+   whitelist endpoint answers 503 warming up until `0002` has run, and
+   submissions need `0003` for the human check and quote review tables.
+   Optional: set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in the
+   Pages environment to switch human verification to Turnstile.
 5. Redeploy: push to `main`, or dashboard, Deployments, Retry deployment.
    Bindings only take effect on a new deployment.
 6. Verify: open `https://miniatures-website.pages.dev/api/health`. It
@@ -169,6 +210,20 @@ WHERE handle_key = 'somehandle';
 -- Export the approved list (handle and wallet)
 SELECT handle, wallet FROM whitelist_applications
 WHERE status = 'approved' ORDER BY xp_snapshot DESC;
+
+-- Quote tweet review queue, oldest first. Open each link, confirm it
+-- quotes the pinned or campaign post with a real take, then approve.
+SELECT handle, url, status,
+       datetime(created_at / 1000, 'unixepoch') AS submitted_utc
+FROM quest_submissions
+WHERE status = 'pending'
+ORDER BY created_at ASC;
+
+-- Approve or reject one quote link (125 XP counts once approved)
+UPDATE quest_submissions
+SET status = 'approved', updated_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000
+WHERE handle_key = 'somehandle' AND mission_id = 'quote-tweet';
+-- swap 'approved' for 'rejected' as needed
 
 -- Referral counts, who is bringing the crew
 SELECT referral_handle, count(*) AS brought
