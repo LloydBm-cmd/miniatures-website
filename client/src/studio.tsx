@@ -76,7 +76,7 @@ export const ART_STYLES: ArtStyle[] = [
     id: "rainbow",
     name: "Rainbow Dream",
     src: bandanaRainbow,
-    blurb: "Every color on one bandana, pink visor, flower at the knot and a lollipop in place of the pipe.",
+    blurb: "Every colour on one bandana, pink visor, flower at the knot and a lollipop in place of the pipe.",
     color: "#f472b6",
     filter: "none",
     rarity: "Epic",
@@ -110,7 +110,7 @@ export const ART_STYLES: ArtStyle[] = [
   },
   {
     id: "watercolor",
-    name: "Watercolor",
+    name: "Watercolour",
     src: styleWatercolor,
     blurb: "Green bandana in teal and lavender washes, paint splashes everywhere. The gallery skull.",
     color: "#2dd4bf",
@@ -160,7 +160,7 @@ export const ART_STYLES: ArtStyle[] = [
     id: "pop",
     name: "Pop Art",
     src: styleClay,
-    blurb: "Clay skull in poster colors. Green bandana, yellow visor, loud on purpose.",
+    blurb: "Clay skull in poster colours. Green bandana, yellow visor, loud on purpose.",
     color: "#facc15",
     filter: "hue-rotate(-140deg) saturate(2) contrast(1.2)",
     rarity: "Rare",
@@ -531,10 +531,10 @@ export function Studio({ artIndex, setArtIndex, onCreate }: StudioProps) {
   const art = ART_STYLES[artIndex] ?? ART_STYLES[0]!;
 
   return (
-    <section id="studio" className="mt-14 scroll-mt-20 sm:mt-20" aria-label="Creator studio">
+    <section id="studio" className="mt-14 scroll-mt-28 sm:mt-20" aria-label="Creator studio">
       <h2 className="font-display text-2xl leading-tight sm:text-4xl">THE CREATOR STUDIO</h2>
       <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-        Memes, animated GIFs and captions in every look on this page. Save
+        Memes, animated GIFs and captions in every look in the collection. Save
         your work, post it, tag the crew.
       </p>
 
@@ -763,15 +763,15 @@ function MemeMaker({
           />
         </div>
         <div>
-          <p className="text-sm font-semibold">Text color</p>
-          <div className="mt-2 flex gap-2" role="group" aria-label="Text color">
+          <p className="text-sm font-semibold">Text colour</p>
+          <div className="mt-2 flex gap-2" role="group" aria-label="Text colour">
             {TEXT_COLORS.map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => setColor(c)}
                 aria-pressed={color === c}
-                aria-label={`Text color ${c}`}
+                aria-label={`Text colour ${c}`}
                 className={`h-10 w-10 border-2 ${color === c ? "border-white" : "border-[var(--border)]"}`}
                 style={{ background: c }}
               />

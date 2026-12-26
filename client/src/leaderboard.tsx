@@ -43,7 +43,7 @@ export function Leaderboard() {
   }, [scope, load]);
 
   return (
-    <section id="leaderboard" className="mt-14 scroll-mt-24" aria-label="Pixel Pop Panic leaderboard">
+    <section id="leaderboard" className="mt-14 scroll-mt-28" aria-label="Pixel Pop Panic leaderboard">
       <p className="font-pixel text-[10px] leading-relaxed text-[#facc15]">
         HALL OF SKULLS <span className="blink text-[var(--accent)]">▮</span>
       </p>
@@ -51,10 +51,8 @@ export function Leaderboard() {
         <div>
           <h3 className="font-display text-2xl leading-tight sm:text-4xl">LEADERBOARD</h3>
           <p className="mt-2 max-w-2xl leading-relaxed text-[var(--dim)]">
-            Real scores from real runs. Beat a level, drop your handle on the win
-            screen, and take your place among the tiny legends. Board presence under
-            your handle counts toward whitelist selection, so every loud score helps
-            earn your spot.
+            Real scores from real runs. Beat a level, drop your handle on the
+            win screen, and take your place among the tiny legends.
           </p>
         </div>
         <div className="flex gap-2" role="group" aria-label="Leaderboard period">
@@ -130,7 +128,7 @@ export function Leaderboard() {
               be the first skull on it.
             </p>
             <a
-              href="#game"
+              href="#game-board"
               className="pixel-btn mt-4 inline-block bg-[var(--pink)] px-4 py-2.5 font-pixel text-[10px] text-[#3b0a22]"
             >
               PLAY PIXEL POP PANIC

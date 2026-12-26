@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import {
   HANDLE_EVENT,
   SCORE_EVENT,
+  clearHumanPass,
   loadHandle,
+  loadHumanPass,
   saveHandle,
   submitScore,
   validateHandle,
+  type HumanProof,
 } from "./backend";
+import { HumanCheck } from "./human-check";
 import heroSkull from "./assets/hero-skull.webp";
 import bandanaRed from "./assets/bandana-red.webp";
 import bandanaRainbow from "./assets/bandana-rainbow.webp";
@@ -287,6 +291,8 @@ export function PixelPopPanic() {
   const [handle, setHandle] = useState(() =>
     typeof window === "undefined" ? "" : loadHandle(),
   );
+  const [humanProof, setHumanProof] = useState<HumanProof | null>(null);
+  const [humanRefresh, setHumanRefresh] = useState(0);
   const [submitState, setSubmitState] = useState<
     "idle" | "sending" | "done" | "error"
   >("idle");
@@ -1039,6 +1045,13 @@ export function PixelPopPanic() {
       setSubmitMessage(problem);
       return;
     }
+    const pass = loadHumanPass();
+    const proof: HumanProof | null = pass ? { passToken: pass } : humanProof;
+    if (!proof) {
+      setSubmitState("error");
+      setSubmitMessage("Complete the human check first, then submit your score.");
+      return;
+    }
     setSubmitState("sending");
     setSubmitMessage("");
     try {
@@ -1048,6 +1061,7 @@ export function PixelPopPanic() {
         score,
         stars: earnedStars,
         movesUsed: Math.max(1, movesUsed),
+        human: proof,
       });
       saveHandle(handle);
       setSubmitState("done");
@@ -1057,6 +1071,8 @@ export function PixelPopPanic() {
       window.dispatchEvent(new CustomEvent(SCORE_EVENT));
       playSound("powerup");
     } catch (err) {
+      clearHumanPass();
+      setHumanRefresh((r) => r + 1);
       setSubmitState("error");
       setSubmitMessage(
         err instanceof Error ? err.message : "Score submission failed. Try again.",
@@ -1105,7 +1121,7 @@ export function PixelPopPanic() {
   const detailLocked = selectedLevel + 1 > progress.unlocked;
 
   return (
-    <section id="game" className="mt-14 scroll-mt-20 sm:mt-20" aria-label="Pixel Pop Panic match game">
+    <section id="game" className="mt-14 scroll-mt-28 sm:mt-20" aria-label="Pixel Pop Panic match game">
       <p className="font-pixel text-[10px] leading-relaxed text-[var(--pink)]">
         DEGEN ARCADE <span className="blink text-[var(--accent)]">▮</span>
       </p>
@@ -1167,7 +1183,7 @@ export function PixelPopPanic() {
       </a>
 
       {screen === "map" ? (
-        <div id="game-board" className="mt-6 grid scroll-mt-24 items-start gap-6 lg:grid-cols-[minmax(0,560px)_1fr]">
+        <div id="game-board" className="mt-6 grid scroll-mt-28 items-start gap-6 lg:grid-cols-[minmax(0,560px)_1fr]">
           <div
             className="pixel-frame relative mx-auto w-full max-w-[560px] overflow-hidden bg-black/60 p-5 sm:p-7"
             style={{ ["--frame" as string]: "var(--pink)" }}
@@ -1572,6 +1588,13 @@ export function PixelPopPanic() {
                                 ? "ON BOARD"
                                 : "SUBMIT SCORE"}
                           </button>
+                        </div>
+                        <div className="mt-3">
+                          <HumanCheck
+                            idPrefix="score"
+                            refreshKey={humanRefresh}
+                            onProof={setHumanProof}
+                          />
                         </div>
                         {submitMessage && (
                           <p

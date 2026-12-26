@@ -21,6 +21,7 @@ import { Quest, type QuestState } from "./quest";
 import { PixelPopPanic } from "./game";
 import { Leaderboard } from "./leaderboard";
 import { Whitelist } from "./whitelist";
+import { HumanGate } from "./human-check";
 
 // Plain React equivalent of the Muse SDK safe area scrim: a fixed strip
 // covering the device notch area so scrolled content never shows through it.
@@ -46,16 +47,16 @@ const LETTER_COLORS = [
 ];
 
 const TAP_PHRASES = [
-  "the skull approves",
-  "visor check passed",
-  "head trait stays loud",
-  "red bandana energy rising",
-  "rarity differs around here",
-  "tiny but loud",
-  "culture loading",
-  "pipe smoke rising",
-  "still tiny, still here",
-  "culture energy detected",
+  "The skull approves",
+  "Visor check passed",
+  "Head trait stays loud",
+  "Red bandana energy rising",
+  "Rarity differs around here",
+  "Tiny but loud",
+  "Culture loading",
+  "Pipe smoke rising",
+  "Still tiny, still here",
+  "Culture energy detected",
 ];
 
 type FloatBit = { id: number; x: number; label: string; color: string };
@@ -70,6 +71,58 @@ function loadQuest(): QuestState {
   return {};
 }
 
+/* App-like views: one section on screen at a time, switched from the nav.
+   The hash is the route (#home, #art, #globe, #game, #quest, #whitelist,
+   #studio, #faq) so deep links and the browser back button keep working.
+   In-view anchors (the game board, the mixer, form fields) map back to
+   the view that contains them. */
+type ViewId =
+  | "home"
+  | "art"
+  | "globe"
+  | "game"
+  | "quest"
+  | "whitelist"
+  | "studio"
+  | "faq";
+
+const VIEW_IDS: ViewId[] = [
+  "home",
+  "art",
+  "globe",
+  "game",
+  "quest",
+  "whitelist",
+  "studio",
+  "faq",
+];
+
+const HASH_ALIASES: Record<string, ViewId> = {
+  "": "home",
+  quests: "quest",
+  collection: "art",
+  leaderboard: "game",
+  "game-board": "game",
+  mixer: "art",
+  "whitelist-apply": "whitelist",
+  "wl-status-lookup": "whitelist",
+  "quest-handle": "quest",
+  "quote-url": "quest",
+  "meme-top": "studio",
+  "gif-caption": "studio",
+};
+
+function viewFromHash(): ViewId {
+  const hash = window.location.hash.replace(/^#/, "").toLowerCase();
+  if ((VIEW_IDS as string[]).includes(hash)) return hash as ViewId;
+  return HASH_ALIASES[hash] ?? "home";
+}
+
+function isViewHash(): boolean {
+  const hash = window.location.hash.replace(/^#/, "").toLowerCase();
+  return (VIEW_IDS as string[]).includes(hash) || hash in HASH_ALIASES;
+}
+
 export function App() {
   const [artIndex, setArtIndex] = useState(0);
   const [rarityFilter, setRarityFilter] = useState<"All" | Rarity>("All");
@@ -77,24 +130,46 @@ export function App() {
   const [quest, setQuest] = useState<QuestState>(() =>
     typeof window === "undefined" ? {} : loadQuest(),
   );
-  const [scrollPct, setScrollPct] = useState(0);
-  const [activeSection, setActiveSection] = useState("home");
+  const [view, setView] = useState<ViewId>(() =>
+    typeof window === "undefined" ? "home" : viewFromHash(),
+  );
+  const firstViewRef = useRef(true);
 
+  // Hash is the route: nav taps, in-page links, deep links and the back
+  // button all land here. Unknown hashes (plain in-view anchors the map
+  // does not cover) leave the current view alone.
   useEffect(() => {
-    const ids = ["home", "art", "globe", "game", "quest", "whitelist", "studio", "faq"];
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActiveSection(entry.target.id);
-        }
-      },
-      { rootMargin: "-40% 0px -55% 0px" },
-    );
-    for (const id of ids) {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
+    const onHashChange = () => {
+      if (isViewHash()) setView(viewFromHash());
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  // A fresh view starts at its top, unless the hash points at an anchor
+  // inside it (for example #leaderboard or #mixer).
+  useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, "").toLowerCase();
+    const anchor =
+      hash && !(VIEW_IDS as string[]).includes(hash)
+        ? document.getElementById(hash)
+        : null;
+    if (anchor) {
+      anchor.scrollIntoView();
+    } else if (!firstViewRef.current) {
+      window.scrollTo({ top: 0 });
     }
-    return () => observer.disconnect();
+    firstViewRef.current = false;
+  }, [view]);
+
+  const navigate = useCallback((next: ViewId) => {
+    if (window.location.hash === `#${next}`) {
+      setView(next);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      setView(next);
+      window.location.hash = next;
+    }
   }, []);
 
   const setQuestTask = useCallback((id: string, value: boolean) => {
@@ -109,23 +184,6 @@ export function App() {
     });
   }, []);
 
-  useEffect(() => {
-    let raf = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        setScrollPct(max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0);
-      });
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      cancelAnimationFrame(raf);
-    };
-  }, []);
-
   function handleCreate(creation: Creation) {
     setCreations((prev) => [creation, ...prev].slice(0, 12));
     setQuestTask("create", true);
@@ -133,85 +191,98 @@ export function App() {
 
   function useStyleInStudio(index: number) {
     setArtIndex(index);
-    document.getElementById("studio")?.scrollIntoView({ behavior: "smooth" });
+    navigate("studio");
   }
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
       <SafeAreaTopScrim backgroundColor="var(--bg)" />
-      <div
-        className="fixed inset-x-0 top-0 z-40 h-1.5 bg-transparent"
-        role="progressbar"
-        aria-valuenow={Math.round(scrollPct)}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label="Page scroll progress"
-      >
-        <div
-          className="h-full"
-          style={{
-            width: `${scrollPct}%`,
-            backgroundImage:
-              "repeating-linear-gradient(90deg, #a3e635 0 26px, #22d3ee 26px 52px, #f472b6 52px 78px, #facc15 78px 104px)",
-          }}
-        />
-      </div>
       <Ticker />
-      <SiteNav active={activeSection} />
+      <SiteNav active={view} onNavigate={navigate} />
+      <HumanGate />
 
-      <main className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-        {/* Hero */}
-        <section id="home" className="grid scroll-mt-24 items-center gap-8 pt-8 lg:grid-cols-2 lg:gap-12 lg:pt-14">
-          <div>
-            <p className="inline-flex items-center gap-2 border-2 border-[var(--accent)] bg-[var(--surface)] px-3 py-2 font-pixel text-[10px] leading-relaxed text-[var(--accent)]">
-              <span aria-hidden="true" className="blink">▮</span> COMING SOON
-            </p>
-            <p className="mt-4 font-pixel text-[10px] leading-relaxed text-[var(--cyan)] sm:text-xs">
-              A NEW WORLD OF MINIATURES IS COMING TO ROBINHOOD. COMING SOON.
-            </p>
-            <h1
-              aria-label="Miniatures"
-              className="font-display mt-4 text-[clamp(2.4rem,11vw,5rem)] leading-[1.02]"
-            >
-              {"MINIATURES".split("").map((letter, i) => (
-                <span key={i} style={{ color: LETTER_COLORS[i] ?? "#a3e635" }}>
-                  {letter}
-                </span>
+      {view === "home" && (
+        <>
+          <main className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+            {/* Hero: the announcement is the headline. */}
+            <section id="home" className="grid items-center gap-6 pt-6 sm:pt-10 lg:grid-cols-2 lg:gap-12">
+              <div>
+                <p className="inline-flex items-center gap-2 border-2 border-[var(--accent)] bg-[var(--surface)] px-3 py-2 font-pixel text-[10px] leading-relaxed text-[var(--accent)]">
+                  <span aria-hidden="true" className="blink">▮</span> COMING SOON
+                </p>
+                <h1
+                  aria-label="Miniatures"
+                  className="font-display mt-4 text-[clamp(2.2rem,10vw,4.6rem)] leading-[1.02]"
+                >
+                  {"MINIATURES".split("").map((letter, i) => (
+                    <span key={i} style={{ color: LETTER_COLORS[i] ?? "#a3e635" }}>
+                      {letter}
+                    </span>
+                  ))}
+                </h1>
+                <p className="font-display mt-4 text-[clamp(1.55rem,6.5vw,3.1rem)] leading-[1.12]">
+                  A NEW WORLD OF <span className="text-[var(--accent)]">ART</span>
+                  <br />
+                  COMING TO <span className="text-[var(--cyan)]">ROBINHOOD</span>
+                </p>
+                <p className="mt-4 text-xl font-extrabold sm:text-2xl">NFTs with a culture.</p>
+                <p className="mt-2 max-w-xl font-semibold leading-relaxed text-[var(--dim)]">
+                  7,777 tiny pixel skulls. Endless personalities. One onchain community.
+                </p>
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+                  <a
+                    href="#art"
+                    className="pixel-btn bg-[var(--accent)] px-4 py-4 text-center font-pixel text-[11px] text-[var(--accent-ink)] sm:px-7"
+                  >
+                    EXPLORE ART
+                  </a>
+                  <a
+                    href="#quest"
+                    className="pixel-btn bg-[var(--cyan)] px-4 py-4 text-center font-pixel text-[11px] text-[#062a33] sm:px-7"
+                  >
+                    JOIN THE COMMUNITY
+                  </a>
+                </div>
+              </div>
+
+              <SkullTapper />
+            </section>
+          </main>
+
+          <ArtStrip />
+
+          <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
+            <nav aria-label="Explore Miniatures" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {HOME_CARDS.map((card) => (
+                <a
+                  key={card.id}
+                  href={`#${card.id}`}
+                  aria-label={`Open ${card.label.toLowerCase()}`}
+                  className="group bg-[var(--surface)] p-4"
+                  style={{ boxShadow: `inset 0 6px 0 0 ${card.color}` }}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="font-pixel text-[10px] leading-relaxed" style={{ color: card.color }}>
+                      {card.label}
+                    </span>
+                    <span aria-hidden="true" className="font-pixel text-xs text-[var(--dim)] group-hover:text-[var(--text)]">
+                      ▸
+                    </span>
+                  </span>
+                  <span className="mt-2 block text-sm leading-snug text-[var(--dim)]">{card.line}</span>
+                </a>
               ))}
-            </h1>
-            <p className="mt-4 text-2xl font-extrabold sm:text-3xl">NFTs with a culture.</p>
-            <p className="mt-3 max-w-xl text-lg font-semibold leading-relaxed">
-              7,777 tiny pixel skulls. Endless personalities. One onchain community.
-            </p>
-            <p className="mt-3 max-w-xl leading-relaxed text-[var(--dim)]">
-              From colourful bandanas and crowns to helmets, halos and wild
-              accessories, every Miniature has its own identity.
-            </p>
-            <p className="mt-3 max-w-xl leading-relaxed text-[var(--dim)]">
-              Explore the collection. Discover rare traits. Play Pixel Pop Panic.
-              Complete quests and earn your place in the community.
-            </p>
-            <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-              <a
-                href="#art"
-                className="pixel-btn bg-[var(--accent)] px-4 py-4 text-center font-pixel text-[11px] text-[var(--accent-ink)] sm:px-7"
-              >
-                EXPLORE ART
-              </a>
-              <a
-                href="#quest"
-                className="pixel-btn bg-[var(--cyan)] px-4 py-4 text-center font-pixel text-[11px] text-[#062a33] sm:px-7"
-              >
-                JOIN THE COMMUNITY
-              </a>
-            </div>
-          </div>
+            </nav>
+            <SiteFooter />
+          </main>
+        </>
+      )}
 
-          <SkullTapper />
-        </section>
-
+      {view === "art" && (
+        <>
+          <main className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         {/* Artwork styles */}
-        <section id="art" className="mt-14 scroll-mt-20 sm:mt-20" aria-label="Artwork styles">
+        <section id="art" className="scroll-mt-28 pt-6 sm:pt-10" aria-label="Artwork styles">
             <h2 className="font-display text-2xl leading-tight sm:text-4xl">
               THE COLLECTION
             </h2>
@@ -250,30 +321,11 @@ export function App() {
               ))}
             </div>
         </section>
-      </main>
+          </main>
 
-      {/* Full bleed scrolling art strip */}
-      <div className="mt-8 overflow-hidden border-y-4 border-black bg-[var(--surface)] py-3" aria-hidden="true">
-        <div className="marquee-rev flex w-max gap-3 pr-3">
-          {[...ART_STYLES, ...ART_STYLES].map((style, i) => (
-            <span key={`${style.id}-${i}`} className="relative shrink-0">
-              <img
-                src={style.src}
-                alt=""
-                style={{ filter: style.filter }}
-                className="h-28 w-28 object-cover sm:h-36 sm:w-36"
-                loading="lazy"
-              />
-              <span
-                className="absolute inset-x-0 bottom-0 h-2"
-                style={{ background: RARITY_META[style.rarity].color }}
-              />
-            </span>
-          ))}
-        </div>
-      </div>
+          <ArtStrip />
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
         <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {ART_STYLES.map((style, i) => ({ style, i }))
             .filter(({ style }) => rarityFilter === "All" || style.rarity === rarityFilter)
@@ -330,36 +382,48 @@ export function App() {
           ))}
         </div>
 
-        <ArtGlobe onPick={useStyleInStudio} />
+        <PfpPick />
 
-        <Reveal>
+        <Mixer />
+
+        <SiteFooter />
+          </main>
+        </>
+      )}
+
+      {view === "globe" && (
+        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
+          <ArtGlobe onPick={useStyleInStudio} />
+          <SiteFooter />
+        </main>
+      )}
+
+      {view === "game" && (
+        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
           <PixelPopPanic />
-        </Reveal>
-
-        <Reveal>
           <Leaderboard />
-        </Reveal>
-
-        <Reveal>
           <GameTalk />
-        </Reveal>
+          <SiteFooter />
+        </main>
+      )}
 
-        <Reveal>
-          <PfpPick />
-        </Reveal>
-
-        <Reveal>
+      {view === "quest" && (
+        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
           <Quest done={quest} onToggle={setQuestTask} />
-        </Reveal>
+          <SiteFooter />
+        </main>
+      )}
 
-        <Reveal>
+      {view === "whitelist" && (
+        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
           <Whitelist questDone={quest} />
-        </Reveal>
+          <SiteFooter />
+        </main>
+      )}
 
-        <Reveal>
+      {view === "studio" && (
+        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
           <Studio artIndex={artIndex} setArtIndex={setArtIndex} onCreate={handleCreate} />
-        </Reveal>
-
         {creations.length > 0 && (
           <section className="mt-16" aria-label="Your creations">
             <h2 className="font-display text-2xl leading-tight sm:text-4xl">YOUR CREATIONS</h2>
@@ -395,13 +459,15 @@ export function App() {
           </section>
         )}
 
-        <Reveal>
-          <Mixer />
-        </Reveal>
+          <SiteFooter />
+        </main>
+      )}
 
+      {view === "faq" && (
+        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
         {/* About */}
         <Reveal>
-          <section className="mt-20">
+          <section className="mt-6 sm:mt-10">
             <h2 className="font-display text-2xl leading-tight sm:text-4xl">WHAT IS THIS, EXACTLY</h2>
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <FactCard
@@ -420,9 +486,9 @@ export function App() {
                 body="Twelve match-three levels starring the skulls. Stars, boosters, a leaderboard, and scores worth posting."
               />
               <FactCard
-                title="COMING TO ROBINHOOD"
+                title="COMING SOON"
                 color="var(--cyan)"
-                body="A new world of Miniatures is coming to Robinhood. Follow the crew, run the quest and earn your place."
+                body="The mint is not live yet and no date has been announced. Follow the crew, run the quest and earn your place before it lands on Robinhood."
               />
             </div>
           </section>
@@ -430,7 +496,7 @@ export function App() {
 
         {/* FAQ */}
         <Reveal>
-          <section id="faq" className="mt-20 grid scroll-mt-24 gap-10 lg:grid-cols-2">
+          <section id="faq" className="mt-14 grid scroll-mt-28 gap-10 lg:grid-cols-2">
             <div>
               <h2 className="font-display text-2xl leading-tight sm:text-4xl">QUESTIONS</h2>
               <div className="mt-6 grid gap-3">
@@ -440,23 +506,27 @@ export function App() {
                 />
                 <Faq
                   q="How do I get whitelist?"
-                  a="Earn it. Run the follow and engage quest and sync your handle so your XP counts, play Pixel Pop Panic and put scores on the leaderboard under the same handle, get loud in the replies, then apply in the whitelist section with your X handle and wallet address. 300 quest XP is the suggested bar, applying below it is allowed, and spots are limited with no guaranteed allocation."
+                  a="Earn it. Run the follow and engage quest and sync your handle so your XP counts, play Pixel Pop Panic and put scores on the leaderboard under the same handle, get loud in the replies, then apply in the Whitelist view with your X handle and wallet address. 300 quest XP is the suggested bar, applying below it is allowed, and spots are limited with no guaranteed allocation."
                 />
                 <Faq
                   q="What is the whitelist campaign?"
-                  a="Whitelist spots are earned, not asked for: quest XP, Pixel Pop Panic leaderboard presence and community activity all count, then you apply with your X handle and wallet. Follow @MiniaturePixels on X for announcements."
+                  a="The pre-mint push: earn XP in the Quests view, put scores on the leaderboard, get loud on X, then apply in the Whitelist view. Spots go out in batches, announced by @MiniaturePixels."
                 />
-                <Faq
+                              <Faq
+                q="How are quest tasks verified?"
+                a="Honestly: follow, like, repost, reply, create and explore are self-attested on the honour system, with XP recorded on the server under your handle. The quote tweet mission is link-reviewed: you submit your post link and a human approves it before the XP counts. One human check on load covers every backend submission for 15 minutes, and final whitelist selection is manually reviewed against real X activity, so inflated XP with nothing behind it gets skipped."
+              />
+<Faq
                   q="How are whitelist spots chosen?"
                   a="Selection weighs three things: quest XP synced under your handle, Pixel Pop Panic leaderboard presence under the same handle, and community activity like replies, memes and GIFs. One spot per wallet, bots and duplicate wallets get skipped, and applying does not guarantee a spot."
                 />
                 <Faq
                   q="What is Pixel Pop Panic?"
-                  a="Our level based match game on this page. Twelve levels on a map, each with its own goal, moves limit and star ratings, with HARD and SUPER HARD levels marked on the map for the boards that bite. Match four for striped blasters, five for a rainbow bomb, clear slime, collect crews and spend boosters when stuck. Progress saves on your device, winning scores can be submitted to the global leaderboard under your handle, and quest XP syncs to the backend with the same handle. Share your score on X and tag @MiniaturePixels."
+                  a="Our level-based match game, in the Game view on this site. Twelve levels on a map, each with its own goal, move limit and star rating, with HARD and SUPER HARD levels marked for the boards that bite. Match four for striped blasters, five for a rainbow bomb, clear slime, collect crew members and spend boosters when stuck. Progress saves on your device, winning scores can be submitted to the global leaderboard under your handle, and quest XP syncs to the backend with the same handle. Share your score on X and tag @MiniaturePixels."
                 />
                 <Faq
                   q="Where can I see the collection?"
-                  a="Right here. Explore the collection art on this page, spin the globe and pick a favourite look. The collection is coming soon to Robinhood, and day to day life of the project happens on X at @MiniaturePixels."
+                  a="Right here. Explore the collection art in the Art view, spin the globe in the Globe view and pick a favourite look. The collection is coming soon to Robinhood, and day-to-day life of the project happens on X at @MiniaturePixels."
                 />
                 <Faq
                   q="Do they all wear bandanas?"
@@ -472,7 +542,7 @@ export function App() {
                 />
                 <Faq
                   q="Can I post the memes and GIFs I make here?"
-                  a="Please do. Save them from the studio, post them, and tag @MiniaturePixels. The best ones get love from the crew in the replies."
+                  a="Please do. Save them from the Studio view, post them, and tag @MiniaturePixels. The best ones get love from the crew in the replies."
                 />
                 <Faq
                   q="I need to reach a human. How?"
@@ -499,7 +569,7 @@ export function App() {
                 <LinkRow
                   href="#art"
                   title="Explore the collection art"
-                  body="Coming soon. 7,777 tiny skulls coming to Robinhood."
+                  body="Every look in the Art view, common to legendary."
                   color="var(--cyan)"
                 />
                 <LinkRow
@@ -513,142 +583,129 @@ export function App() {
           </section>
         </Reveal>
 
-        <footer className="mt-20 border-t-2 border-[var(--border)] pt-8">
-          <p className="font-pixel text-[10px] leading-relaxed text-[var(--dim)]">
-            MINIATURES ■ NFTS WITH A CULTURE ■ COMING TO ROBINHOOD
-          </p>
-          <p className="mt-3 text-sm text-[var(--dim)]">
-            Run by Muse AI. Automated by founder{" "}
-            <a href={DEV_X_URL} target="_blank" rel="noreferrer" className="font-semibold text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-4">
-              @Llord_boomer
-            </a>
-            . A new world of Miniatures is coming to Robinhood. Play loud, post louder, earn your spot.
-          </p>
-          <nav aria-label="Footer" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 font-pixel text-[9px] text-[var(--dim)]">
-            <a href="#art" className="py-1 hover:text-[var(--accent)]">ART</a>
-            <a href="#globe" className="py-1 hover:text-[var(--accent)]">GLOBE</a>
-            <a href="#game" className="py-1 hover:text-[var(--accent)]">GAME</a>
-            <a href="#quest" className="py-1 hover:text-[var(--accent)]">QUESTS</a>
-            <a href="#whitelist" className="py-1 hover:text-[var(--accent)]">WHITELIST</a>
-            <a href="#studio" className="py-1 hover:text-[var(--accent)]">STUDIO</a>
-            <a href={X_URL} target="_blank" rel="noreferrer" className="py-1 hover:text-[var(--accent)]">X</a>
-          </nav>
-        </footer>
-      </main>
-
+        <SiteFooter />
+        </main>
+      )}
     </div>
   );
 }
 
-const NAV_LINKS = [
-  ["home", "HOME"],
-  ["art", "ART"],
-  ["globe", "GLOBE"],
-  ["game", "GAME"],
-  ["quest", "QUEST"],
-  ["whitelist", "WHITELIST"],
-  ["studio", "STUDIO"],
-  ["faq", "FAQ"],
-] as const;
+/* Every view gets its own nav entry, always visible: two rows of four on
+   phones so nothing is cut off, one row from small screens up. */
+const NAV_LINKS: { id: ViewId; label: string; color: string }[] = [
+  { id: "home", label: "HOME", color: "#a3e635" },
+  { id: "art", label: "ART", color: "#f472b6" },
+  { id: "globe", label: "GLOBE", color: "#22d3ee" },
+  { id: "game", label: "GAME", color: "#facc15" },
+  { id: "quest", label: "QUESTS", color: "#a3e635" },
+  { id: "whitelist", label: "WHITELIST", color: "#22d3ee" },
+  { id: "studio", label: "STUDIO", color: "#f472b6" },
+  { id: "faq", label: "FAQ", color: "#facc15" },
+];
 
-function SiteNav({ active }: { active: string }) {
-  const [open, setOpen] = useState(false);
-  function go(id: string) {
-    setOpen(false);
-    if (id === "home") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-  }
-  const linkClass = (id: string) =>
-    `font-pixel flex items-center justify-center gap-1.5 px-2 py-3 text-[10px] transition-colors sm:flex-1 sm:px-0.5 ${
-      id === "home"
-        ? "bg-[var(--accent)] text-[var(--accent-ink)] shadow-[inset_0_-4px_0_0_rgba(0,0,0,0.35)]"
-        : active === id
-          ? "text-[var(--pink)] shadow-[inset_0_-4px_0_0_var(--pink)]"
-          : "text-[var(--dim)]"
-    }`;
+const HOME_CARDS: { id: ViewId; label: string; line: string; color: string }[] = [
+  { id: "art", label: "ART", line: "The collection, rarity by rarity.", color: "#f472b6" },
+  { id: "globe", label: "GLOBE", line: "Spin the whole crew in 3D.", color: "#22d3ee" },
+  { id: "game", label: "GAME", line: "Pixel Pop Panic. Twelve levels.", color: "#facc15" },
+  { id: "quest", label: "QUESTS", line: "Follow, engage, earn XP.", color: "#a3e635" },
+  { id: "whitelist", label: "WHITELIST", line: "Apply with handle and wallet.", color: "#22d3ee" },
+  { id: "studio", label: "STUDIO", line: "Make memes and GIFs.", color: "#f472b6" },
+  { id: "faq", label: "FAQ", line: "What this is, exactly.", color: "#facc15" },
+];
+
+function SiteNav({
+  active,
+  onNavigate,
+}: {
+  active: ViewId;
+  onNavigate: (view: ViewId) => void;
+}) {
   return (
     <nav
-      aria-label="Page sections"
-      className="sticky top-0 z-30 border-b-2 border-[var(--border)] bg-black/90 backdrop-blur"
+      aria-label="Site sections"
+      className="sticky top-0 z-30 border-b-2 border-[var(--border)] bg-black/95 backdrop-blur"
     >
-      <div className="mx-auto flex max-w-6xl items-stretch px-2 sm:px-4">
-        <button
-          type="button"
-          onClick={() => go("home")}
-          aria-current={active === "home" ? "true" : undefined}
-          aria-label="Home, back to top"
-          className={`${linkClass("home")} shrink-0 px-3 sm:hidden`}
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor">
-            <path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z" />
-          </svg>
-          HOME
-        </button>
-        <span className="font-pixel flex flex-1 items-center justify-center text-[10px] text-[var(--dim)] sm:hidden" aria-hidden="true">
-          {NAV_LINKS.find(([id]) => id === active)?.[1] ?? "HOME"}
-        </span>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-controls="site-nav-links"
-          aria-label={open ? "Close menu" : "Open menu"}
-          className="font-pixel flex shrink-0 items-center gap-2 px-3 py-3 text-[10px] text-[var(--text)] sm:hidden"
-        >
-          MENU
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
-            {open ? <path d="M6 5h3v3H6zM15 5h3v3h-3zM10.5 10.5h3v3h-3zM6 16h3v3H6zM15 16h3v3h-3z" /> : <path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z" />}
-          </svg>
-        </button>
-        <div id="site-nav-links" className="hidden flex-1 items-stretch sm:flex">
-          {NAV_LINKS.map(([id, label]) => (
+      <div className="mx-auto grid max-w-6xl grid-cols-4 sm:flex sm:px-4">
+        {NAV_LINKS.map((link) => {
+          const isActive = active === link.id;
+          return (
             <button
-              key={id}
+              key={link.id}
               type="button"
-              onClick={() => go(id)}
-              aria-current={active === id ? "true" : undefined}
-              aria-label={id === "home" ? "Home, back to top" : `Go to ${label.toLowerCase()} section`}
-              className={linkClass(id)}
+              onClick={() => onNavigate(link.id)}
+              aria-current={isActive ? "page" : undefined}
+              aria-label={
+                link.id === "home"
+                  ? "Home"
+                  : `Open ${link.label.toLowerCase()} view`
+              }
+              className="font-pixel flex min-h-11 items-center justify-center gap-1.5 px-0.5 py-2.5 text-[8px] leading-none transition-colors sm:min-h-12 sm:flex-1 sm:text-[10px]"
+              style={
+                isActive
+                  ? { background: link.color, color: "#000" }
+                  : { color: "var(--dim)", boxShadow: `inset 0 -3px 0 0 ${link.color}55` }
+              }
             >
-              {id === "home" && (
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor">
+              {link.id === "home" && (
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="currentColor">
                   <path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z" />
                 </svg>
               )}
-              {label}
+              {link.label}
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
-      {open && (
-        <div className="grid grid-cols-2 gap-px border-t-2 border-[var(--border)] bg-[var(--border)] sm:hidden">
-          {NAV_LINKS.filter(([id]) => id !== "home").map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => go(id)}
-              aria-current={active === id ? "true" : undefined}
-              aria-label={`Go to ${label.toLowerCase()} section`}
-              className={`${linkClass(id)} bg-black py-4`}
-            >
-              {label}
-            </button>
-          ))}
-          <a
-            href={X_URL}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Miniatures on X"
-            className="font-pixel flex items-center justify-center bg-black px-2 py-4 text-[10px] text-[var(--cyan)]"
-          >
-            X / COMMUNITY
-          </a>
-        </div>
-      )}
     </nav>
+  );
+}
+
+function ArtStrip() {
+  return (
+    <div className="mt-8 overflow-hidden border-y-4 border-black bg-[var(--surface)] py-3" aria-hidden="true">
+      <div className="marquee-rev flex w-max gap-3 pr-3">
+        {[...ART_STYLES, ...ART_STYLES].map((style, i) => (
+          <span key={`${style.id}-${i}`} className="relative shrink-0">
+            <img
+              src={style.src}
+              alt=""
+              style={{ filter: style.filter }}
+              className="h-24 w-24 object-cover sm:h-36 sm:w-36"
+              loading="lazy"
+            />
+            <span
+              className="absolute inset-x-0 bottom-0 h-2"
+              style={{ background: RARITY_META[style.rarity].color }}
+            />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SiteFooter() {
+  return (
+    <footer className="mt-12 border-t-2 border-[var(--border)] pt-6">
+      <p className="font-pixel text-[10px] leading-relaxed text-[var(--dim)]">
+        MINIATURES ■ COMING SOON ■ MINT NOT LIVE YET
+      </p>
+      <p className="mt-3 text-sm text-[var(--dim)]">
+        Run by Muse AI, automated by founder{" "}
+        <a href={DEV_X_URL} target="_blank" rel="noreferrer" className="font-semibold text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-4">
+          @Llord_boomer
+        </a>
+        . Play loud, post louder, earn your spot.
+      </p>
+      <nav aria-label="Footer" className="mt-5 flex flex-wrap gap-x-5 gap-y-1 font-pixel text-[9px] text-[var(--dim)]">
+        {NAV_LINKS.map((link) => (
+          <a key={link.id} href={`#${link.id}`} className="py-2 hover:text-[var(--accent)]">
+            {link.label}
+          </a>
+        ))}
+        <a href={X_URL} target="_blank" rel="noreferrer" className="py-2 hover:text-[var(--accent)]">X</a>
+      </nav>
+    </footer>
   );
 }
 
@@ -657,7 +714,7 @@ function GameTalk() {
     {
       title: "12 LEVELS, ONE MAP",
       color: "var(--pink)",
-      body: "Score targets, crew collection and slime clearing, inside a moves limit. Orange HARD and red SUPER HARD levels bite. Winning scores go on the global leaderboard and count toward whitelist selection.",
+      body: "Score targets, crew collection and slime clearing, each inside its move limit. Three stars per level, 36 across the full map, and board presence counts toward whitelist selection.",
     },
     {
       title: "SPECIAL PIECES, BIG POPS",
@@ -688,11 +745,6 @@ function GameTalk() {
       <h3 className="font-display mt-3 text-2xl leading-tight sm:text-4xl">
         WHY THE SKULLS POP
       </h3>
-      <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-        Swap neighbouring skulls, match three or more, and clear each level
-        goal before your moves run out.
-      </p>
-
       <ol
         className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
         aria-label="How to play Pixel Pop Panic"
@@ -700,7 +752,7 @@ function GameTalk() {
         {[
           ["1", "SWAP AND MATCH", "Swap two neighbouring skulls to line up three or more of a kind."],
           ["2", "CHAIN THE CASCADE", "Popped skulls drop fresh ones in. Chain reactions multiply your score."],
-          ["3", "HIT THE GOAL", "Score target, crew collection or slime clearing, inside the moves limit."],
+          ["3", "HIT THE GOAL", "Score target, crew collection or slime clearing, inside the move limit."],
           ["4", "STAR UP, MOVE ON", "Earn up to three stars, unlock the next level, chase a perfect map."],
         ].map(([num, title, body]) => (
           <li key={num} className="bg-[var(--surface)] p-4" style={{ boxShadow: "inset 0 6px 0 0 var(--pink)" }}>
@@ -737,7 +789,7 @@ function GameTalk() {
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <a
-              href="#game"
+              href="#game-board"
               className="pixel-btn bg-black px-4 py-2.5 font-pixel text-[10px] text-[var(--pink)]"
             >
               PLAY NOW
@@ -786,7 +838,7 @@ function Reveal({ children }: { children: ReactNode }) {
 
 function Ticker() {
   const line =
-    "7,777 MINIATURES ■ NFTS WITH A CULTURE ■ COMING SOON ■ COMING TO ROBINHOOD ■ EXPLORE THE ART ■ PLAY PIXEL POP PANIC ■ QUESTS AND WHITELIST ■ COMMON TO LEGENDARY ■ BANDANAS, CROWNS AND HALOS ■ MAKE MEMES AND GIFS ■ RUN BY MUSE AI ■ ";
+    "7,777 TINY SKULLS ■ COMMON TO LEGENDARY ■ BANDANAS, CROWNS AND HALOS ■ PLAY PIXEL POP PANIC ■ EARN YOUR SPOT ■ MAKE MEMES AND GIFS ■ RUN BY MUSE AI ■ ";
   return (
     <div className="overflow-hidden border-b-4 border-black bg-[var(--accent)] py-2" aria-hidden="true">
       <div className="marquee-track flex w-max whitespace-nowrap">
@@ -834,11 +886,11 @@ function SkullTapper() {
     window.setTimeout(() => setBits((prev) => prev.filter((b) => b.id !== id)), 950);
   }
 
-  const phrase = taps === 0 ? "go on, tap the skull. Every 10 taps the look changes, bandana or not." : TAP_PHRASES[(taps - 1) % TAP_PHRASES.length];
+  const phrase = taps === 0 ? "Go on, tap the skull. Every 10 taps the look changes, bandana or not." : TAP_PHRASES[(taps - 1) % TAP_PHRASES.length];
   const variant = HERO_VARIANTS[Math.floor(taps / 10) % HERO_VARIANTS.length] ?? HERO_VARIANTS[0]!;
 
   return (
-    <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+    <div className="relative mx-auto w-full max-w-[320px] sm:max-w-md lg:max-w-none">
       <div
         className="pixel-frame scanlines relative overflow-hidden bg-black"
         style={{ ["--frame" as string]: RARITY_META[variant.rarity].color, boxShadow: RARITY_META[variant.rarity].glow === "none" ? undefined : RARITY_META[variant.rarity].glow }}
@@ -887,7 +939,7 @@ function SkullTapper() {
 
 function PfpPick() {
   return (
-    <section className="mt-20" aria-label="The face of the crew">
+    <section className="mt-14" aria-label="The face of the crew">
       <div
         className="grid items-center gap-8 bg-[var(--surface)] p-6 sm:p-8 lg:grid-cols-[auto_1fr]"
         style={{ boxShadow: "inset 0 6px 0 0 #facc15, 0 0 38px rgba(250,204,21,0.35)" }}
@@ -1490,11 +1542,11 @@ function Mixer() {
   ];
 
   return (
-    <section id="mixer" className="mt-16 scroll-mt-24" aria-label="Mix your miniature">
+    <section id="mixer" className="mt-14 scroll-mt-28" aria-label="Mix your miniature">
       <h2 className="font-display text-2xl leading-tight sm:text-4xl">MIX YOUR MINIATURE</h2>
       <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
         Not every miniature wears a bandana. Pick a head trait first: bandanas in ten
-        colors and patterns, or a bare skull, cap, headphones, mohawk, horns, halo,
+        colours and patterns, or a bare skull, cap, headphones, mohawk, horns, halo,
         helmet or crown. Rarities differ with every choice, and a crown over gold rays
         can push a mix to legendary. Roll the shuffle and chase a rare one, or build
         your own trait by trait, one of 7,777 in spirit.
@@ -1593,7 +1645,7 @@ function Mixer() {
           />
           {headwear === "bandana" ? (
           <SwatchRow
-            label="Bandana color and pattern"
+            label="Bandana colour and pattern"
             options={BANDANAS.map((b) => ({ name: b.name, swatch: b.swatch }))}
             selected={bandana}
             onSelect={setBandana}
@@ -1601,11 +1653,11 @@ function Mixer() {
           ) : (
             <p className="text-sm text-[var(--dim)]">
               No bandana on this one. The {headMeta.name.toLowerCase()} carries the look.
-              Pick Bandana above to bring the colors back.
+              Pick Bandana above to bring the colours back.
             </p>
           )}
           <SwatchRow
-            label="Visor color"
+            label="Visor colour"
             options={VISOR_COLORS.map((v) => ({ name: v.name, swatch: v.value }))}
             selected={visorColor}
             onSelect={setVisorColor}

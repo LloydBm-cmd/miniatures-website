@@ -21,25 +21,66 @@ export type LeaderboardResult = {
   entries: LeaderboardEntry[];
 };
 
+// Human verification proof sent with every submission. With Cloudflare
+// Turnstile keys configured the widget token rides along; otherwise the
+// built-in challenge answer does. A passing check returns a 15 minute
+// pass token the client reuses, so visitors solve one check per session.
+export type HumanProof = {
+  passToken?: string;
+  turnstileToken?: string;
+  challengeId?: string;
+  answer?: string;
+  honeypot?: string;
+};
+
+export type HumanConfig = {
+  mode: "turnstile" | "challenge";
+  turnstileSiteKey: string | null;
+};
+
+export type HumanChallenge = {
+  challengeId: string;
+  question: string;
+  expiresAt: number;
+};
+
 export type SubmitScoreInput = {
   handle: string;
   level: number;
   score: number;
   stars: number;
   movesUsed: number;
+  human?: HumanProof;
 };
 
 export type SubmitScoreResult = {
   ok: true;
   rank: number;
   entry: LeaderboardEntry;
+  humanPass: string | null;
+};
+
+export type QuestSubmission = {
+  missionId: string;
+  url: string;
+  status: "pending" | "approved" | "rejected";
+  updatedAt: number;
 };
 
 export type QuestProgressResult = {
   handle: string;
   missions: Record<string, boolean>;
+  submissions: Record<string, QuestSubmission>;
   xp: number;
   totalXp: number;
+  humanPass: string | null;
+};
+
+export type SubmitQuoteResult = {
+  ok: true;
+  submission: QuestSubmission;
+  quest: QuestProgressResult;
+  humanPass: string | null;
 };
 
 export type WhitelistStatusValue =
@@ -73,12 +114,14 @@ export type WhitelistStatusResult = {
   found: boolean;
   application: WhitelistApplication | null;
   eligibility: WhitelistEligibility;
+  humanPass: string | null;
 };
 
 export type ApplyWhitelistInput = {
   handle: string;
   wallet: string;
   referralHandle?: string;
+  human?: HumanProof;
 };
 
 export type ApplyWhitelistResult = WhitelistStatusResult & {
@@ -91,6 +134,9 @@ export type ApplyWhitelistResult = WhitelistStatusResult & {
 export const WL_SUGGESTED_XP = 300;
 
 export type BackendTransport = {
+  humanConfig: () => Promise<HumanConfig>;
+  humanChallenge: () => Promise<HumanChallenge>;
+  verifyHuman: (human: HumanProof) => Promise<{ ok: true; humanPass: string }>;
   leaderboard: (scope: LeaderboardScope) => Promise<LeaderboardResult>;
   submitScore: (input: SubmitScoreInput) => Promise<SubmitScoreResult>;
   questProgress: (handle: string) => Promise<QuestProgressResult>;
@@ -98,7 +144,13 @@ export type BackendTransport = {
     handle: string,
     missionId: string,
     completed: boolean,
+    human?: HumanProof,
   ) => Promise<QuestProgressResult>;
+  submitQuoteTweet: (
+    handle: string,
+    url: string,
+    human?: HumanProof,
+  ) => Promise<SubmitQuoteResult>;
   whitelistStatus: (lookup: {
     handle?: string;
     wallet?: string;
@@ -123,6 +175,48 @@ export class BackendError extends Error {
 const HANDLE_KEY = "miniatures-handle-v1";
 export const HANDLE_EVENT = "miniatures:handle-changed";
 export const SCORE_EVENT = "miniatures:score-submitted";
+export const HUMAN_EVENT = "miniatures:human-pass-changed";
+
+const HUMAN_PASS_KEY = "miniatures-human-pass-v1";
+// Server pass lasts 15 minutes; stop trusting it locally a minute early.
+const HUMAN_PASS_LOCAL_MS = 14 * 60 * 1000;
+
+export function loadHumanPass(): string | null {
+  try {
+    const raw = window.sessionStorage.getItem(HUMAN_PASS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { token?: string; expiresAt?: number };
+    if (!parsed.token || !parsed.expiresAt || parsed.expiresAt < Date.now()) {
+      window.sessionStorage.removeItem(HUMAN_PASS_KEY);
+      return null;
+    }
+    return parsed.token;
+  } catch {
+    return null;
+  }
+}
+
+export function saveHumanPass(token: string | null | undefined) {
+  if (!token) return;
+  try {
+    window.sessionStorage.setItem(
+      HUMAN_PASS_KEY,
+      JSON.stringify({ token, expiresAt: Date.now() + HUMAN_PASS_LOCAL_MS }),
+    );
+  } catch {
+    /* storage unavailable */
+  }
+  window.dispatchEvent(new CustomEvent(HUMAN_EVENT, { detail: token }));
+}
+
+export function clearHumanPass() {
+  try {
+    window.sessionStorage.removeItem(HUMAN_PASS_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+  window.dispatchEvent(new CustomEvent(HUMAN_EVENT, { detail: null }));
+}
 
 export const HANDLE_PATTERN = /^@?[A-Za-z0-9_]{2,24}$/;
 
@@ -214,6 +308,13 @@ function transport(): BackendTransport {
     return window.__miniaturesBackend;
   }
   return {
+    humanConfig: () => apiFetch<HumanConfig>("/api/human"),
+    humanChallenge: () => apiFetch<HumanChallenge>("/api/human?challenge=1"),
+    verifyHuman: (human) =>
+      apiFetch<{ ok: true; humanPass: string }>("/api/human", {
+        method: "POST",
+        body: JSON.stringify({ human }),
+      }),
     leaderboard: (scope) =>
       apiFetch<LeaderboardResult>(`/api/leaderboard?scope=${scope}&limit=10`),
     submitScore: (input) =>
@@ -225,14 +326,20 @@ function transport(): BackendTransport {
       apiFetch<QuestProgressResult>(
         `/api/quest?handle=${encodeURIComponent(normalizeHandle(handle))}`,
       ),
-    setQuestMission: (handle, missionId, completed) =>
+    setQuestMission: (handle, missionId, completed, human) =>
       apiFetch<QuestProgressResult>("/api/quest", {
         method: "POST",
         body: JSON.stringify({
           handle: normalizeHandle(handle),
           missionId,
           completed,
+          human,
         }),
+      }),
+    submitQuoteTweet: (handle, url, human) =>
+      apiFetch<SubmitQuoteResult>("/api/quote", {
+        method: "POST",
+        body: JSON.stringify({ handle: normalizeHandle(handle), url, human }),
       }),
     whitelistStatus: (lookup) => {
       const params = new URLSearchParams();
@@ -249,31 +356,95 @@ function transport(): BackendTransport {
           ...(input.referralHandle
             ? { referralHandle: normalizeHandle(input.referralHandle) }
             : {}),
+          human: input.human,
         }),
       }),
   };
+}
+
+export function fetchHumanConfig() {
+  return transport().humanConfig();
+}
+
+export function fetchHumanChallenge() {
+  return transport().humanChallenge();
+}
+
+// Standalone check on first load: passing issues the 15 minute pass every
+// submission form then reuses, so no form asks its own question.
+export async function verifyHumanCheck(human: HumanProof) {
+  const result = await transport().verifyHuman(human);
+  saveHumanPass(result.humanPass);
+  return result;
 }
 
 export function fetchLeaderboard(scope: LeaderboardScope) {
   return transport().leaderboard(scope);
 }
 
-export function submitScore(input: SubmitScoreInput) {
-  return transport().submitScore({ ...input, handle: normalizeHandle(input.handle) });
+export async function submitScore(input: SubmitScoreInput) {
+  const result = await transport().submitScore({
+    ...input,
+    handle: normalizeHandle(input.handle),
+  });
+  saveHumanPass(result.humanPass);
+  return result;
 }
 
-export function fetchQuestProgress(handle: string) {
-  return transport().questProgress(normalizeHandle(handle));
+function normalizeQuest(result: QuestProgressResult): QuestProgressResult {
+  // Older backend copies may not send submissions yet.
+  return {
+    ...result,
+    submissions: result.submissions ?? {},
+    humanPass: result.humanPass ?? null,
+  };
 }
 
-export function setQuestMission(handle: string, missionId: string, completed: boolean) {
-  return transport().setQuestMission(normalizeHandle(handle), missionId, completed);
+export async function fetchQuestProgress(handle: string) {
+  return normalizeQuest(await transport().questProgress(normalizeHandle(handle)));
+}
+
+export async function setQuestMission(
+  handle: string,
+  missionId: string,
+  completed: boolean,
+  human?: HumanProof,
+) {
+  const result = normalizeQuest(
+    await transport().setQuestMission(normalizeHandle(handle), missionId, completed, human),
+  );
+  saveHumanPass(result.humanPass);
+  return result;
+}
+
+export async function submitQuoteTweet(handle: string, url: string, human?: HumanProof) {
+  const result = await transport().submitQuoteTweet(normalizeHandle(handle), url, human);
+  saveHumanPass(result.humanPass);
+  return { ...result, quest: normalizeQuest(result.quest) };
 }
 
 export function fetchWhitelistStatus(lookup: { handle?: string; wallet?: string }) {
   return transport().whitelistStatus(lookup);
 }
 
-export function applyWhitelist(input: ApplyWhitelistInput) {
-  return transport().applyWhitelist(input);
+export async function applyWhitelist(input: ApplyWhitelistInput) {
+  const result = await transport().applyWhitelist(input);
+  saveHumanPass(result.humanPass);
+  return result;
+}
+
+export function validateQuoteUrl(raw: string, handle: string): string | null {
+  const match = raw
+    .trim()
+    .match(
+      /^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{2,24})\/status\/(\d{5,25})(?:[/?#].*)?$/,
+    );
+  if (!match) {
+    return "Paste the full link to your quote post, like https://x.com/yourhandle/status/1234567890";
+  }
+  const urlHandle = match[1] ?? "";
+  if (urlHandle.toLowerCase() !== normalizeHandle(handle).toLowerCase()) {
+    return `That link belongs to @${urlHandle}, not @${normalizeHandle(handle)}. Submit your own quote post.`;
+  }
+  return null;
 }

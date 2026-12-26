@@ -100,7 +100,7 @@ export function ArtGlobe({ onPick }: { onPick: (index: number) => void }) {
   const meta = RARITY_META[style.rarity];
 
   return (
-    <section id="globe" className="mt-14 scroll-mt-20 sm:mt-20" aria-label="Rotating globe of Miniatures art">
+    <section id="globe" className="mt-14 scroll-mt-28 sm:mt-20" aria-label="Rotating globe of Miniatures art">
       <h2 className="font-display text-2xl leading-tight sm:text-4xl">
         THE 7,777 ART GLOBE
       </h2>

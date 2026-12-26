@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import {
   BackendError,
   HANDLE_EVENT,
+  clearHumanPass,
+  loadHumanPass,
   WL_SUGGESTED_XP,
   applyWhitelist,
   fetchWhitelistStatus,
@@ -12,8 +14,10 @@ import {
   validateWallet,
   type WhitelistApplication,
   type WhitelistEligibility,
+  type HumanProof,
   type WhitelistStatusValue,
 } from "./backend";
+import { HumanCheck } from "./human-check";
 import { TASKS, type QuestState } from "./quest";
 
 const GOLD = "#facc15";
@@ -41,7 +45,7 @@ const STEPS = [
   {
     title: "1. EARN QUEST XP",
     color: "var(--accent)",
-    body: "Run the follow and engage quest above. Follow the project and the founder, stir the replies, make something in the studio. Sync your handle so your XP counts on the backend.",
+    body: "Run the follow and engage quest in the Quests view. Follow the project and the founder, stir the replies, quote the pinned post and submit the link, make something in the studio. Sync your handle so your XP counts on the backend.",
     href: "#quest",
     label: "OPEN THE QUEST",
   },
@@ -75,6 +79,8 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
   const [error, setError] = useState("");
   const [statusLookup, setStatusLookup] = useState("");
   const [statusChecking, setStatusChecking] = useState(false);
+  const [humanProof, setHumanProof] = useState<HumanProof | null>(null);
+  const [humanRefresh, setHumanRefresh] = useState(0);
   const [statusResult, setStatusResult] = useState<{
     found: boolean;
     application: WhitelistApplication | null;
@@ -164,12 +170,19 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
         return;
       }
     }
+    const pass = loadHumanPass();
+    const proof: HumanProof | null = pass ? { passToken: pass } : humanProof;
+    if (!proof) {
+      setError("Complete the human check first, then apply.");
+      return;
+    }
     setApplying(true);
     try {
       const result = await applyWhitelist({
         handle,
         wallet,
         referralHandle: referral.trim() ? referral : undefined,
+        human: proof,
       });
       saveHandle(handle);
       setEligibility(result.eligibility);
@@ -194,6 +207,8 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
         );
       }
     } catch (err) {
+      clearHumanPass();
+      setHumanRefresh((r) => r + 1);
       setError(
         err instanceof BackendError || err instanceof Error
           ? err.message
@@ -247,7 +262,7 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
   }
 
   return (
-    <section id="whitelist" className="relative mt-14 scroll-mt-20 sm:mt-20" aria-label="Whitelist quest">
+    <section id="whitelist" className="relative mt-14 scroll-mt-28 sm:mt-20" aria-label="Whitelist quest">
       <p className="font-pixel text-[10px] leading-relaxed" style={{ color: GOLD }}>
         QUESTS · WHITELIST <span className="blink text-[var(--accent)]">▮</span>
       </p>
@@ -257,8 +272,8 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
             EARN YOUR WHITELIST SPOT
           </h2>
           <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-            Spots are earned, not asked for. Selection weighs quest XP, your
-            Pixel Pop Panic leaderboard presence and community activity.
+            Spots are earned, not asked for. Bring your quest XP, your best
+            Pixel Pop Panic score and your loudest replies.
           </p>
         </div>
         <div
@@ -302,7 +317,7 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
       <div className="mt-6 grid gap-3 lg:grid-cols-5">
         <form
           id="whitelist-apply"
-          className="scroll-mt-24 border-2 bg-[var(--surface)] p-5 lg:col-span-3"
+          className="scroll-mt-28 border-2 bg-[var(--surface)] p-5 lg:col-span-3"
           style={{ borderColor: GOLD }}
           onSubmit={(event) => void submitApplication(event)}
         >
@@ -348,7 +363,7 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
             <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
               White marker is the {WL_SUGGESTED_XP} XP suggested bar. Below it you can
               still apply, your case just gets stronger as XP and score climb. Sync
-              your quest handle under the missions above so backend XP counts too.
+              your quest handle in the Quests view so backend XP counts too.
             </p>
           </div>
 
@@ -398,6 +413,14 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
                 className="mt-1 w-full border-2 border-[var(--border)] bg-black px-3 py-2.5 font-semibold text-[var(--text)] placeholder:text-[var(--dim)]"
               />
             </div>
+          </div>
+
+          <div className="mt-5">
+            <HumanCheck
+              idPrefix="whitelist"
+              refreshKey={humanRefresh}
+              onProof={setHumanProof}
+            />
           </div>
 
           {!meetsSuggested && (
@@ -536,6 +559,12 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
               <li>
                 <strong className="text-[var(--text)]">Community.</strong> Replies,
                 memes, GIFs and showing up for the crew on X.
+              </li>
+              <li>
+                <strong className="text-[var(--text)]">Manual check.</strong> Quest
+                missions are self-attested, so selection reviews real X activity
+                under your handle, including your submitted quote link. XP with
+                nothing behind it gets skipped.
               </li>
             </ul>
             <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">
