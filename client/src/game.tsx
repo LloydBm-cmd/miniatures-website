@@ -20,7 +20,6 @@ const PROGRESS_KEY = "miniatures-skull-crush-progress-v1";
 const SOUND_KEY = "miniatures-pixel-pop-sound-v1";
 const X_URL = "https://x.com/MiniaturePixels";
 const DEV_X_URL = "https://x.com/Llord_boomer";
-const OPENSEA_URL = "https://opensea.io/collection/miniatures/overview";
 
 type TileType = { name: string; src: string; color: string; points: number; tag: string };
 
@@ -1106,7 +1105,7 @@ export function PixelPopPanic() {
   const detailLocked = selectedLevel + 1 > progress.unlocked;
 
   return (
-    <section id="game" className="mt-20 scroll-mt-24" aria-label="Pixel Pop Panic match game">
+    <section id="game" className="mt-14 scroll-mt-20 sm:mt-20" aria-label="Pixel Pop Panic match game">
       <p className="font-pixel text-[10px] leading-relaxed text-[var(--pink)]">
         DEGEN ARCADE <span className="blink text-[var(--accent)]">▮</span>
       </p>
@@ -1155,18 +1154,20 @@ export function PixelPopPanic() {
         </button>
       </div>
       <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-        Twelve levels of glossy skull popping. Swap neighbours to match three, chain
-        cascades for combo multipliers, build striped blasters from matches of four and
-        a rainbow bomb from matches of five. Clear slime, collect crews, chase three
-        stars on every level and spend boosters when the board turns mean. Later
-        levels bite: orange HARD and red SUPER HARD boards carry fewer moves,
-        bigger goals and thicker slime. Progress
-        saves on this device, and winning scores can go straight onto the global
-        leaderboard below.
+        Twelve match-three levels. Chain cascades, build blasters and rainbow
+        bombs, chase three stars. HARD and SUPER HARD boards bite. Winning
+        scores go on the global leaderboard.
       </p>
 
+      <a
+        href="#game-board"
+        className="pixel-btn mt-5 inline-block bg-[var(--pink)] px-7 py-4 font-pixel text-[11px] text-[#3b0a22]"
+      >
+        PLAY NOW
+      </a>
+
       {screen === "map" ? (
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,560px)_1fr]">
+        <div id="game-board" className="mt-6 grid scroll-mt-24 items-start gap-6 lg:grid-cols-[minmax(0,560px)_1fr]">
           <div
             className="pixel-frame relative mx-auto w-full max-w-[560px] overflow-hidden bg-black/60 p-5 sm:p-7"
             style={{ ["--frame" as string]: "var(--pink)" }}
@@ -1316,8 +1317,8 @@ export function PixelPopPanic() {
               <a href={DEV_X_URL} target="_blank" rel="noreferrer" className="pixel-btn bg-[var(--pink)] px-4 py-3 text-center font-pixel text-[10px] text-[#3b0a22]">
                 FOLLOW @LLORD_BOOMER
               </a>
-              <a href={OPENSEA_URL} target="_blank" rel="noreferrer" className="pixel-btn bg-[var(--cyan)] px-4 py-3 text-center font-pixel text-[10px] text-[#062a33]">
-                MINT ON OPENSEA
+              <a href="#art" className="pixel-btn bg-[var(--cyan)] px-4 py-3 text-center font-pixel text-[10px] text-[#062a33]">
+                EXPLORE ART
               </a>
             </div>
           </div>

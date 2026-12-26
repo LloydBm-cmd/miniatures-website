@@ -469,7 +469,7 @@ const CAPTIONS: Record<string, string[]> = {
   ],
   Degen: [
     "Still tiny, still here, still loud",
-    "Mint energy detected, visor locked",
+    "Culture energy detected, visor locked",
     "Onchain and unbothered",
     "The floor is lava, the visor is cyan",
     "Woke up and chose miniature",
@@ -531,13 +531,11 @@ export function Studio({ artIndex, setArtIndex, onCreate }: StudioProps) {
   const art = ART_STYLES[artIndex] ?? ART_STYLES[0]!;
 
   return (
-    <section id="studio" className="mt-20 scroll-mt-24" aria-label="Creator studio">
+    <section id="studio" className="mt-14 scroll-mt-20 sm:mt-20" aria-label="Creator studio">
       <h2 className="font-display text-2xl leading-tight sm:text-4xl">THE CREATOR STUDIO</h2>
       <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-        Make something with the skulls right now. Memes, animated GIFs and captions,
-        in every look on this page, bandanas in every color plus crowns, helmets,
-        mohawks and halos, from common crew blue to legendary gold. Save your work,
-        post it, tag the crew.
+        Memes, animated GIFs and captions in every look on this page. Save
+        your work, post it, tag the crew.
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Studio tools">

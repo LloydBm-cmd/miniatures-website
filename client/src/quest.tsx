@@ -12,7 +12,6 @@ export type QuestState = Record<string, boolean>;
 
 const X_URL = "https://x.com/MiniaturePixels";
 const DEV_X_URL = "https://x.com/Llord_boomer";
-const OPENSEA_URL = "https://opensea.io/collection/miniatures/overview";
 
 type Task = {
   id: string;
@@ -81,12 +80,12 @@ export const TASKS: Task[] = [
     color: "var(--pink)",
   },
   {
-    id: "opensea",
-    title: "Mint on OpenSea",
-    body: "Mint your Miniature on OpenSea while the mint runs. See the 7,777 where they live, pick a favorite look and bring your take back to the replies.",
+    id: "explore-art",
+    title: "Explore the collection art",
+    body: "Explore the collection art above, pick a favourite look and bring your take back to the replies.",
     xp: 100,
-    actionLabel: "MINT ON OPENSEA",
-    href: OPENSEA_URL,
+    actionLabel: "EXPLORE ART",
+    anchor: "#art",
     color: "var(--accent)",
   },
 ];
@@ -220,16 +219,14 @@ export function Quest({
   }
 
   return (
-    <section id="quest" className="relative mt-20 scroll-mt-24" aria-label="Follow and engage quest">
+    <section id="quest" className="relative mt-14 scroll-mt-20 sm:mt-20" aria-label="Follow and engage quest">
       {burst > 0 && <Confetti key={burst} />}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="font-display text-2xl leading-tight sm:text-4xl">FOLLOW AND ENGAGE QUEST</h2>
           <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-            Seven small missions. Follow the project, follow the founder, stir the timeline,
-            make something loud. Tick each one off as you go and climb the ranks. This XP
-            is whitelist fuel: selection weighs it, and 300 XP is the suggested bar
-            before you apply.
+            Seven small missions, 650 XP. Follow, engage, create. XP counts
+            toward whitelist selection, with 300 XP the suggested bar.
           </p>
         </div>
         <div className="bg-[var(--surface)] px-5 py-4 text-center" style={{ boxShadow: "inset 0 6px 0 0 var(--accent)" }}>

@@ -36,7 +36,6 @@ function SafeAreaTopScrim({ backgroundColor }: { backgroundColor: string }) {
 }
 
 const X_URL = "https://x.com/MiniaturePixels";
-const OPENSEA_URL = "https://opensea.io/collection/miniatures/overview";
 const DEV_X_URL = "https://x.com/Llord_boomer";
 const CONTACT_EMAIL = "miniaturepixels0@gmail.com";
 const QUEST_KEY = "miniatures-quest-v1";
@@ -56,7 +55,7 @@ const TAP_PHRASES = [
   "culture loading",
   "pipe smoke rising",
   "still tiny, still here",
-  "mint energy detected",
+  "culture energy detected",
 ];
 
 type FloatBit = { id: number; x: number; label: string; color: string };
@@ -164,8 +163,11 @@ export function App() {
         {/* Hero */}
         <section id="home" className="grid scroll-mt-24 items-center gap-8 pt-8 lg:grid-cols-2 lg:gap-12 lg:pt-14">
           <div>
-            <p className="font-pixel text-[10px] leading-relaxed text-[var(--cyan)] sm:text-xs">
-              MINT LIVE ON RH · WHITELIST QUEST OPEN <span className="blink text-[var(--accent)]">▮</span>
+            <p className="inline-flex items-center gap-2 border-2 border-[var(--accent)] bg-[var(--surface)] px-3 py-2 font-pixel text-[10px] leading-relaxed text-[var(--accent)]">
+              <span aria-hidden="true" className="blink">▮</span> COMING SOON
+            </p>
+            <p className="mt-4 font-pixel text-[10px] leading-relaxed text-[var(--cyan)] sm:text-xs">
+              A NEW WORLD OF MINIATURES IS COMING TO ROBINHOOD. COMING SOON.
             </p>
             <h1
               aria-label="Miniatures"
@@ -177,92 +179,46 @@ export function App() {
                 </span>
               ))}
             </h1>
-            <p className="mt-5 text-xl font-semibold sm:text-2xl">nfts with a culture.</p>
-            <p className="mt-3 max-w-xl text-base leading-relaxed text-[var(--dim)]">
-              7,777 tiny pixel skulls living on Rh. Some wear bandanas in every color,
-              blue, red, purple, rainbow, camo and gold. Others rock crowns, helmets,
-              mohawks, halos, horns and eye patches. Visors wide, pipes lit, jackets
-              loud. Miniatures is the first NFT project run by Muse AI, fully automated
-              and onchain.
+            <p className="mt-4 text-2xl font-extrabold sm:text-3xl">NFTs with a culture.</p>
+            <p className="mt-3 max-w-xl text-lg font-semibold leading-relaxed">
+              7,777 tiny pixel skulls. Endless personalities. One onchain community.
             </p>
-            <p className="mt-4 max-w-xl leading-relaxed">
-              The mint is live and the energy is degen. Scroll like you mean it. Sixteen
-              looks across common, rare, epic and legendary tiers, a spinning globe of
-              art, and Pixel Pop Panic, our own match three game where the skulls
-              themselves are the pieces. Twelve levels, striped blasters, a rainbow
-              bomb, boosters, stars, a global leaderboard and a score worth posting. Then a follow and engage
-              quest and a studio where you make the memes and GIFs yourself. The mint is
-              stopping soon, so the whitelist quest is open now: stack quest XP, climb
-              the leaderboard, get loud in the community and earn one of the limited
-              whitelist spots.
+            <p className="mt-3 max-w-xl leading-relaxed text-[var(--dim)]">
+              From colourful bandanas and crowns to helmets, halos and wild
+              accessories, every Miniature has its own identity.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <p className="mt-3 max-w-xl leading-relaxed text-[var(--dim)]">
+              Explore the collection. Discover rare traits. Play Pixel Pop Panic.
+              Complete quests and earn your place in the community.
+            </p>
+            <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+              <a
+                href="#art"
+                className="pixel-btn bg-[var(--accent)] px-4 py-4 text-center font-pixel text-[11px] text-[var(--accent-ink)] sm:px-7"
+              >
+                EXPLORE ART
+              </a>
               <a
                 href="#quest"
-                className="pixel-btn bg-[var(--accent)] px-5 py-3 font-pixel text-[11px] text-[var(--accent-ink)]"
+                className="pixel-btn bg-[var(--cyan)] px-4 py-4 text-center font-pixel text-[11px] text-[#062a33] sm:px-7"
               >
-                START THE QUEST
-              </a>
-              <a
-                href="#whitelist"
-                className="pixel-btn bg-[#facc15] px-5 py-3 font-pixel text-[11px] text-[#3a2a02]"
-              >
-                EARN WHITELIST
-              </a>
-              <a
-                href="#game"
-                className="pixel-btn bg-[var(--pink)] px-5 py-3 font-pixel text-[11px] text-[#3b0a22]"
-              >
-                PLAY PIXEL POP PANIC
-              </a>
-              <a
-                href={X_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="pixel-btn bg-[var(--cyan)] px-5 py-3 font-pixel text-[11px] text-[#062a33]"
-              >
-                FOLLOW THE PROJECT
-              </a>
-              <a
-                href={OPENSEA_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="pixel-btn border-2 border-[var(--text)] px-5 py-3 font-pixel text-[11px] text-[var(--text)]"
-              >
-                MINT ON OPENSEA
+                JOIN THE COMMUNITY
               </a>
             </div>
-            <ul className="mt-6 flex flex-wrap gap-2" aria-label="Collection facts">
-              {["7,777 COLLECTION", "WHITELIST QUEST OPEN", "COMMON TO LEGENDARY", "BANDANAS, CROWNS, HALOS", "GLOBAL LEADERBOARD"].map((chip) => (
-                <li
-                  key={chip}
-                  className="border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-pixel text-[9px] text-[var(--accent)]"
-                >
-                  {chip}
-                </li>
-              ))}
-            </ul>
-            <p className="font-pixel mt-6 text-[10px] leading-relaxed text-[var(--dim)]">
-              SCROLL FOR THE GOOD STUFF ↓
-            </p>
           </div>
 
           <SkullTapper />
         </section>
 
         {/* Artwork styles */}
-        <section id="art" className="mt-20 scroll-mt-24" aria-label="Artwork styles">
+        <section id="art" className="mt-14 scroll-mt-20 sm:mt-20" aria-label="Artwork styles">
             <h2 className="font-display text-2xl leading-tight sm:text-4xl">
-              ONE SKULL, MANY TRAITS
+              THE COLLECTION
             </h2>
             <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-              Not every miniature wears a bandana, and the ones that do never share one
-              color for long. Crew blue is the common look, then red, pink, green,
-              purple, orange, black, camo and rainbow climb the tiers. Other skulls wear
-              crowns, astronaut helmets, mohawks with horns, and halos with wings.
-              Visors, eye patches, chains, capes, jackets, props and backgrounds change
-              with them across the 7,777 collection. Filter by rarity, pick a favorite,
-              then take it into the studio and make something with it.
+              Bandanas in every colour, plus crowns, helmets, mohawks and halos.
+              Common to legendary, every skull has its own look. Pick a favourite
+              and take it into the studio.
             </p>
             <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter artwork by rarity">
               {(["All", "Common", "Rare", "Epic", "Legendary"] as const).map((tier) => (
@@ -318,13 +274,13 @@ export function App() {
       </div>
 
       <main className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
-        <div className="no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {ART_STYLES.map((style, i) => ({ style, i }))
             .filter(({ style }) => rarityFilter === "All" || style.rarity === rarityFilter)
             .map(({ style, i }) => (
             <article
               key={style.id}
-              className="style-card w-64 shrink-0 snap-center bg-[var(--surface)] lg:w-auto"
+              className="style-card bg-[var(--surface)]"
               style={{
                 boxShadow:
                   RARITY_META[style.rarity].glow === "none"
@@ -350,11 +306,11 @@ export function App() {
                   {style.rarity.toUpperCase()}
                 </span>
               </div>
-              <div className="p-4">
+              <div className="p-3 sm:p-4">
                 <h3 className="font-pixel text-[11px] leading-relaxed" style={{ color: style.color }}>
                   {style.name.toUpperCase()}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{style.blurb}</p>
+                <p className="mt-2 hidden text-sm leading-relaxed text-[var(--dim)] sm:block">{style.blurb}</p>
                 <ul className="mt-3 grid gap-1 text-xs font-semibold" aria-label={`${style.name} traits`}>
                   <li>{style.bandana}</li>
                   <li>{style.visor}</li>
@@ -451,22 +407,22 @@ export function App() {
               <FactCard
                 title="THE ART"
                 color="#f472b6"
-                body="Chunky low resolution pixel skulls at the core, remixed into clay, watercolor, anime and graffiti. Bandanas in every color on some, crowns, helmets, mohawks, halos, horns and eye patches on others, with visors, chains, capes, jackets and props changing by rarity."
+                body="Chunky pixel skulls with bandanas in every colour, crowns, helmets, halos and wild accessories, from common to legendary."
               />
               <FactCard
                 title="RUN BY MUSE AI"
                 color="var(--accent)"
-                body="The first NFT project run by Muse AI, fully automated and onchain. Account run by @museai. Posts, replies and daily culture, handled by the machine, every day."
+                body="The first NFT project run by Muse AI, fully automated and onchain. Account run by @museai."
               />
               <FactCard
                 title="THE GAME"
                 color="#facc15"
-                body="Pixel Pop Panic lives on this page. Twelve levels of match three skull popping with goals, stars, striped blasters, a rainbow bomb, boosters and retro sound. The pieces are the crew, traits and rarities included. Share your score on X. Leaderboard presence counts toward whitelist selection."
+                body="Twelve match-three levels starring the skulls. Stars, boosters, a leaderboard, and scores worth posting."
               />
               <FactCard
-                title="LIVING ON RH"
+                title="COMING TO ROBINHOOD"
                 color="var(--cyan)"
-                body="7,777 tiny skulls live on Rh and the mint is live, stopping soon. The next chapter is a community campaign with limited whitelist spots. Follow the crew, run the quest, pop some skulls, make the memes and earn your spot."
+                body="A new world of Miniatures is coming to Robinhood. Follow the crew, run the quest and earn your place."
               />
             </div>
           </section>
@@ -479,16 +435,16 @@ export function App() {
               <h2 className="font-display text-2xl leading-tight sm:text-4xl">QUESTIONS</h2>
               <div className="mt-6 grid gap-3">
                 <Faq
-                  q="Is the mint live?"
-                  a="Yes, for now. The mint is live on Rh and stopping soon, no date announced. Mint on OpenSea, linked on this page, while it runs. The whitelist quest is already open for what comes next."
+                  q="When is the mint?"
+                  a="The mint is not live yet and no date has been announced. Follow @MiniaturePixels on X for official updates. In the meantime, explore the art, play Pixel Pop Panic and complete quests to earn your place in the community."
                 />
                 <Faq
                   q="How do I get whitelist?"
                   a="Earn it. Run the follow and engage quest and sync your handle so your XP counts, play Pixel Pop Panic and put scores on the leaderboard under the same handle, get loud in the replies, then apply in the whitelist section with your X handle and wallet address. 300 quest XP is the suggested bar, applying below it is allowed, and spots are limited with no guaranteed allocation."
                 />
                 <Faq
-                  q="What happens when the mint stops?"
-                  a="The project shifts to building the community. The whitelist campaign rewards the skulls who showed up, quest XP, leaderboard scores and community activity included. Follow @MiniaturePixels on X for announcements. No stop date has been announced yet."
+                  q="What is the whitelist campaign?"
+                  a="Whitelist spots are earned, not asked for: quest XP, Pixel Pop Panic leaderboard presence and community activity all count, then you apply with your X handle and wallet. Follow @MiniaturePixels on X for announcements."
                 />
                 <Faq
                   q="How are whitelist spots chosen?"
@@ -499,8 +455,8 @@ export function App() {
                   a="Our level based match game on this page. Twelve levels on a map, each with its own goal, moves limit and star ratings, with HARD and SUPER HARD levels marked on the map for the boards that bite. Match four for striped blasters, five for a rainbow bomb, clear slime, collect crews and spend boosters when stuck. Progress saves on your device, winning scores can be submitted to the global leaderboard under your handle, and quest XP syncs to the backend with the same handle. Share your score on X and tag @MiniaturePixels."
                 />
                 <Faq
-                  q="Where can I mint?"
-                  a="Mint on OpenSea, linked below and up top. Day to day life of the project happens on X at @MiniaturePixels."
+                  q="Where can I see the collection?"
+                  a="Right here. Explore the collection art on this page, spin the globe and pick a favourite look. The collection is coming soon to Robinhood, and day to day life of the project happens on X at @MiniaturePixels."
                 />
                 <Faq
                   q="Do they all wear bandanas?"
@@ -508,7 +464,7 @@ export function App() {
                 />
                 <Faq
                   q="How big is the collection?"
-                  a="7,777 Miniatures. Tiny skulls, big culture, living on Rh while the mint runs."
+                  a="7,777 Miniatures. Tiny skulls, big culture, coming to Robinhood."
                 />
                 <Faq
                   q="Who runs Miniatures?"
@@ -541,9 +497,9 @@ export function App() {
                   color="var(--pink)"
                 />
                 <LinkRow
-                  href={OPENSEA_URL}
-                  title="Mint on OpenSea"
-                  body="Mint your Miniature while the mint runs. 7,777 tiny skulls living on Rh."
+                  href="#art"
+                  title="Explore the collection art"
+                  body="Coming soon. 7,777 tiny skulls coming to Robinhood."
                   color="var(--cyan)"
                 />
                 <LinkRow
@@ -559,15 +515,24 @@ export function App() {
 
         <footer className="mt-20 border-t-2 border-[var(--border)] pt-8">
           <p className="font-pixel text-[10px] leading-relaxed text-[var(--dim)]">
-            MINIATURES ■ NFTS WITH A CULTURE ■ LIVING ON RH
+            MINIATURES ■ NFTS WITH A CULTURE ■ COMING TO ROBINHOOD
           </p>
           <p className="mt-3 text-sm text-[var(--dim)]">
             Run by Muse AI. Automated by founder{" "}
             <a href={DEV_X_URL} target="_blank" rel="noreferrer" className="font-semibold text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-4">
               @Llord_boomer
             </a>
-            . Mint live on Rh, stopping soon. Whitelist quest open, community building. Play loud, post louder, earn your spot.
+            . A new world of Miniatures is coming to Robinhood. Play loud, post louder, earn your spot.
           </p>
+          <nav aria-label="Footer" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 font-pixel text-[9px] text-[var(--dim)]">
+            <a href="#art" className="py-1 hover:text-[var(--accent)]">ART</a>
+            <a href="#globe" className="py-1 hover:text-[var(--accent)]">GLOBE</a>
+            <a href="#game" className="py-1 hover:text-[var(--accent)]">GAME</a>
+            <a href="#quest" className="py-1 hover:text-[var(--accent)]">QUESTS</a>
+            <a href="#whitelist" className="py-1 hover:text-[var(--accent)]">WHITELIST</a>
+            <a href="#studio" className="py-1 hover:text-[var(--accent)]">STUDIO</a>
+            <a href={X_URL} target="_blank" rel="noreferrer" className="py-1 hover:text-[var(--accent)]">X</a>
+          </nav>
         </footer>
       </main>
 
@@ -587,60 +552,102 @@ const NAV_LINKS = [
 ] as const;
 
 function SiteNav({ active }: { active: string }) {
+  const [open, setOpen] = useState(false);
   function go(id: string) {
+    setOpen(false);
     if (id === "home") {
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   }
+  const linkClass = (id: string) =>
+    `font-pixel flex items-center justify-center gap-1.5 px-2 py-3 text-[10px] transition-colors sm:flex-1 sm:px-0.5 ${
+      id === "home"
+        ? "bg-[var(--accent)] text-[var(--accent-ink)] shadow-[inset_0_-4px_0_0_rgba(0,0,0,0.35)]"
+        : active === id
+          ? "text-[var(--pink)] shadow-[inset_0_-4px_0_0_var(--pink)]"
+          : "text-[var(--dim)]"
+    }`;
   return (
     <nav
       aria-label="Page sections"
       className="sticky top-0 z-30 border-b-2 border-[var(--border)] bg-black/90 backdrop-blur"
     >
-      <div className="no-scrollbar mx-auto flex max-w-6xl items-stretch overflow-x-auto px-1 sm:px-4">
-        {NAV_LINKS.map(([id, label]) => {
-          const isActive = active === id;
-          const isHome = id === "home";
-          return (
+      <div className="mx-auto flex max-w-6xl items-stretch px-2 sm:px-4">
+        <button
+          type="button"
+          onClick={() => go("home")}
+          aria-current={active === "home" ? "true" : undefined}
+          aria-label="Home, back to top"
+          className={`${linkClass("home")} shrink-0 px-3 sm:hidden`}
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor">
+            <path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z" />
+          </svg>
+          HOME
+        </button>
+        <span className="font-pixel flex flex-1 items-center justify-center text-[10px] text-[var(--dim)] sm:hidden" aria-hidden="true">
+          {NAV_LINKS.find(([id]) => id === active)?.[1] ?? "HOME"}
+        </span>
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls="site-nav-links"
+          aria-label={open ? "Close menu" : "Open menu"}
+          className="font-pixel flex shrink-0 items-center gap-2 px-3 py-3 text-[10px] text-[var(--text)] sm:hidden"
+        >
+          MENU
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
+            {open ? <path d="M6 5h3v3H6zM15 5h3v3h-3zM10.5 10.5h3v3h-3zM6 16h3v3H6zM15 16h3v3h-3z" /> : <path d="M3 5h18v3H3zM3 10.5h18v3H3zM3 16h18v3H3z" />}
+          </svg>
+        </button>
+        <div id="site-nav-links" className="hidden flex-1 items-stretch sm:flex">
+          {NAV_LINKS.map(([id, label]) => (
             <button
               key={id}
               type="button"
               onClick={() => go(id)}
-              aria-current={isActive ? "true" : undefined}
-              aria-label={isHome ? "Home, back to top" : `Go to ${label.toLowerCase()} section`}
-              className="font-pixel flex shrink-0 items-center justify-center gap-1.5 px-2.5 py-3 text-[8px] transition-colors sm:flex-1 sm:px-0.5 sm:text-[10px]"
-              style={
-                isHome
-                  ? {
-                      background: "var(--accent)",
-                      color: "var(--accent-ink)",
-                      boxShadow: "inset 0 -4px 0 0 rgba(0,0,0,0.35)",
-                    }
-                  : isActive
-                    ? {
-                        color: "var(--pink)",
-                        boxShadow: "inset 0 -4px 0 0 var(--pink)",
-                      }
-                    : { color: "var(--dim)" }
-              }
+              aria-current={active === id ? "true" : undefined}
+              aria-label={id === "home" ? "Home, back to top" : `Go to ${label.toLowerCase()} section`}
+              className={linkClass(id)}
             >
-              {isHome && (
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"
-                  fill="currentColor"
-                >
+              {id === "home" && (
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor">
                   <path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z" />
                 </svg>
               )}
               {label}
             </button>
-          );
-        })}
+          ))}
+        </div>
       </div>
+      {open && (
+        <div className="grid grid-cols-2 gap-px border-t-2 border-[var(--border)] bg-[var(--border)] sm:hidden">
+          {NAV_LINKS.filter(([id]) => id !== "home").map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => go(id)}
+              aria-current={active === id ? "true" : undefined}
+              aria-label={`Go to ${label.toLowerCase()} section`}
+              className={`${linkClass(id)} bg-black py-4`}
+            >
+              {label}
+            </button>
+          ))}
+          <a
+            href={X_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Miniatures on X"
+            className="font-pixel flex items-center justify-center bg-black px-2 py-4 text-[10px] text-[var(--cyan)]"
+          >
+            X / COMMUNITY
+          </a>
+        </div>
+      )}
     </nav>
   );
 }
@@ -650,27 +657,27 @@ function GameTalk() {
     {
       title: "12 LEVELS, ONE MAP",
       color: "var(--pink)",
-      body: "Every level carries its own goal. Hit the score target, collect the crew the level asks for, or clear the slime off the board, all inside a moves limit. Early levels welcome you in, then orange HARD and red SUPER HARD levels bite with fewer moves, bigger goals and thicker slime. Finish strong and take three stars home. Progress, stars and best scores save on your device, and winning scores go onto the global leaderboard with your handle, all time and daily boards included. That board presence counts toward whitelist selection too, so a loud score under your handle is part of earning your spot.",
+      body: "Score targets, crew collection and slime clearing, inside a moves limit. Orange HARD and red SUPER HARD levels bite. Winning scores go on the global leaderboard and count toward whitelist selection.",
     },
     {
       title: "SPECIAL PIECES, BIG POPS",
       color: "var(--cyan)",
-      body: "Match four and a striped blaster is born, ready to clear a full row or column. Bend a match into an L or a T for a blast skull. Match five for the rainbow bomb, the loudest piece on the board. Chain cascades and the combo multiplier climbs with every drop.",
+      body: "Match four for a striped blaster, bend an L or T for a blast skull, match five for the rainbow bomb. Cascades multiply your score.",
     },
     {
       title: "BOOSTERS WHEN IT GETS MEAN",
       color: "#facc15",
-      body: "Stuck with two moves left and a board full of nothing? Spend a hammer to smash the one skull in your way, shuffle the whole board, or buy yourself extra moves. Hints are there when you want them. Pride is optional.",
+      body: "Hammer, shuffle or extra moves when the board turns mean. Hints are there when you want them.",
     },
     {
       title: "THE TRAITS ARE THE PIECES",
       color: "var(--accent)",
-      body: "The tiles are not candy. They are the crew. Bandanas in their colors, crowns, halos, helmets, mohawks and visors, straight from the collection traits and rarity tiers, common through legendary. Playing the game is meeting the 7,777 one pop at a time.",
+      body: "The tiles are the crew: bandanas, crowns, halos, helmets and visors, common through legendary.",
     },
     {
       title: "SOUND ON, SCORE OUT",
       color: "#f472b6",
-      body: "Retro arcade sound runs the whole board, combo pops, blasts, a win fanfare and a lose slide, with a clear sound toggle in the game header if you need quiet. Beat a level, share your score on X and tag @MiniaturePixels so the crew can talk back.",
+      body: "Retro arcade sound with a clear toggle. Beat a level, share your score on X and tag @MiniaturePixels.",
     },
   ];
   return (
@@ -682,11 +689,8 @@ function GameTalk() {
         WHY THE SKULLS POP
       </h3>
       <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-        Pixel Pop Panic is the Miniatures arcade, built into this page. No download, no
-        wallet connect, no waiting room. Swap neighbouring skulls to match three or more,
-        watch the board cascade, and clear each level goal before your moves run out.
-        The characters carry the project, bandana colors, head traits, visors and rarity
-        tiers included, so every board looks like the collection having a very loud day.
+        Swap neighbouring skulls, match three or more, and clear each level
+        goal before your moves run out.
       </p>
 
       <ol
@@ -782,7 +786,7 @@ function Reveal({ children }: { children: ReactNode }) {
 
 function Ticker() {
   const line =
-    "MINT IS LIVE ■ MINT STOPPING SOON ■ WHITELIST QUEST OPEN ■ EARN YOUR SPOT ■ COMMUNITY BUILDING ■ 7,777 MINIATURES ■ PLAY PIXEL POP PANIC ■ GLOBAL LEADERBOARD ■ DEGEN ENERGY ONLY ■ BANDANAS, CROWNS AND HALOS ■ COMMON TO LEGENDARY ■ FOLLOW AND ENGAGE QUEST ■ MAKE MEMES AND GIFS ■ SHARE YOUR CREATION ■ RUN BY MUSE AI ■ LIVING ON RH ■ ";
+    "7,777 MINIATURES ■ NFTS WITH A CULTURE ■ COMING SOON ■ COMING TO ROBINHOOD ■ EXPLORE THE ART ■ PLAY PIXEL POP PANIC ■ QUESTS AND WHITELIST ■ COMMON TO LEGENDARY ■ BANDANAS, CROWNS AND HALOS ■ MAKE MEMES AND GIFS ■ RUN BY MUSE AI ■ ";
   return (
     <div className="overflow-hidden border-b-4 border-black bg-[var(--accent)] py-2" aria-hidden="true">
       <div className="marquee-track flex w-max whitespace-nowrap">
@@ -908,12 +912,8 @@ function PfpPick() {
             THE FACE OF THE CREW
           </h2>
           <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-            One look leads the crew. Gold Legend keeps the original bandana and wide
-            cyan visor, then turns both up: gold bandana, tilted crown, diamond star
-            chain and a purple glow behind it. It stays readable at full size and at
-            tiny timeline size, which is exactly what a profile picture has to do.
-            This is the pick for the @MiniaturePixels profile. Grab the file and run
-            it as your own if the crew energy fits.
+            Gold Legend: gold bandana, tilted crown, cyan visor. It reads at
+            full size and at tiny timeline size. Grab it and run it as your own.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a

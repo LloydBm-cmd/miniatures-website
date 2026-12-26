@@ -231,6 +231,9 @@ html {
   transform: rotate(0deg) translateY(-6px) scale(1.02);
 }
 
+@media (max-width: 639px) {
+  .style-card, .style-card:nth-child(odd), .style-card:nth-child(even) { transform: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .marquee-track, .marquee-rev, .bob, .blink, .wiggle, .float-up, .pop-in,
   .confetti-piece {

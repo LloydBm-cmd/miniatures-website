@@ -100,15 +100,13 @@ export function ArtGlobe({ onPick }: { onPick: (index: number) => void }) {
   const meta = RARITY_META[style.rarity];
 
   return (
-    <section id="globe" className="mt-20 scroll-mt-24" aria-label="Rotating globe of Miniatures art">
+    <section id="globe" className="mt-14 scroll-mt-20 sm:mt-20" aria-label="Rotating globe of Miniatures art">
       <h2 className="font-display text-2xl leading-tight sm:text-4xl">
         THE 7,777 ART GLOBE
       </h2>
       <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-        A little earth made of Miniatures. Forty four art tiles wrapped around a spinning
-        globe, bandanas in every color next to crowns, helmets, mohawks, halos and eye
-        patches. Drag it to spin the world, tap a tile to see it up close. The full
-        collection runs to 7,777 tiny skulls.
+        A little earth made of Miniatures. Drag to spin it, tap a tile to see
+        that skull up close.
       </p>
 
       <div className="mt-6 grid items-center gap-6 lg:grid-cols-[1.25fr_1fr]">

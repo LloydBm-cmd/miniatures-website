@@ -247,9 +247,9 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
   }
 
   return (
-    <section id="whitelist" className="relative mt-20 scroll-mt-24" aria-label="Whitelist quest">
+    <section id="whitelist" className="relative mt-14 scroll-mt-20 sm:mt-20" aria-label="Whitelist quest">
       <p className="font-pixel text-[10px] leading-relaxed" style={{ color: GOLD }}>
-        WHITELIST QUEST OPEN <span className="blink text-[var(--accent)]">▮</span>
+        QUESTS · WHITELIST <span className="blink text-[var(--accent)]">▮</span>
       </p>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -257,11 +257,8 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
             EARN YOUR WHITELIST SPOT
           </h2>
           <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-            The mint is stopping soon and the next chapter is community. A whitelist
-            campaign is coming with limited spots, and applications are open now.
-            There is no date to circle and no spot count to chase. Selection weighs
-            quest XP, your Pixel Pop Panic leaderboard presence and how loud you are
-            in the community. Earn your spot, do not just ask for one.
+            Spots are earned, not asked for. Selection weighs quest XP, your
+            Pixel Pop Panic leaderboard presence and community activity.
           </p>
         </div>
         <div
