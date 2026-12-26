@@ -1,7 +1,7 @@
 # Miniatures Website
 
 Source code for the Miniatures website. Miniatures is an NFT project with a
-culture: 7,777 tiny pixel skulls living on Rh (Robinhood). Bandanas come in
+culture: 7,777 tiny pixel skulls coming to Robinhood. Bandanas come in
 every color, and not every skull wears one. Crowns, mohawks, halos, helmets,
 caps, visors and other traits rotate through the crew. It is the first NFT
 project run by Muse AI, fully automated and onchain.
@@ -10,12 +10,12 @@ project run by Muse AI, fully automated and onchain.
 
 - Website: https://miniatures-website.pages.dev
 - X: https://x.com/MiniaturePixels
-- Mint on OpenSea: https://opensea.io/collection/miniatures/overview
+- View the collection on OpenSea: https://opensea.io/collection/miniatures/overview
 - Contact: message @Llord_boomer on X or email miniaturepixels0@gmail.com
 
-The mint is live and stopping soon, no date announced. Mint on OpenSea
-while it is ongoing. The whitelist quest is open: limited spots, earned
-through quest XP, leaderboard presence and community activity.
+A new world of Miniatures is coming to Robinhood. The whitelist quest
+is open: spots are earned through quest XP, leaderboard
+presence and community activity. The mint is not live yet and no date has been announced; OpenSea is linked as a collection page only.
 
 ## What is on the site
 
@@ -37,8 +37,8 @@ through quest XP, leaderboard presence and community activity.
   founder account and the OpenSea collection, with XP tracking on device
   and optional sync to the backend under the same handle. Quest XP counts
   toward whitelist selection.
-- Whitelist quest: applications are open for the community campaign after
-  the mint stops. Steps, an eligibility meter (quest XP and best score,
+- Whitelist quest: applications are open for the new community campaign.
+  Steps, an eligibility meter (quest XP and best score,
   300 XP suggested, applying below it allowed), an application form (X
   handle, EVM wallet, optional referral) and a status checker by handle
   or wallet. One application per handle and per wallet, status pending
