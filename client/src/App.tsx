@@ -19,6 +19,7 @@ import pfpGoldLegend from "./assets/pfp-gold-legend.png";
 import { ArtGlobe } from "./globe";
 import { Quest, type QuestState } from "./quest";
 import { PixelPopPanic } from "./game";
+import { Leaderboard } from "./leaderboard";
 
 // Plain React equivalent of the Muse SDK safe area scrim: a fixed strip
 // covering the device notch area so scrolled content never shows through it.
@@ -188,7 +189,7 @@ export function App() {
               looks across common, rare, epic and legendary tiers, a spinning globe of
               art, and Pixel Pop Panic, our own match three game where the skulls
               themselves are the pieces. Twelve levels, striped blasters, a rainbow
-              bomb, boosters, stars and a score worth posting. Then a follow and engage
+              bomb, boosters, stars, a global leaderboard and a score worth posting. Then a follow and engage
               quest and a studio where you make the memes and GIFs yourself.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
@@ -222,7 +223,7 @@ export function App() {
               </a>
             </div>
             <ul className="mt-6 flex flex-wrap gap-2" aria-label="Collection facts">
-              {["7,777 COLLECTION", "COMMON TO LEGENDARY", "BANDANAS, CROWNS, HALOS", "12 LEVEL SKULL GAME"].map((chip) => (
+              {["7,777 COLLECTION", "COMMON TO LEGENDARY", "BANDANAS, CROWNS, HALOS", "GLOBAL LEADERBOARD"].map((chip) => (
                 <li
                   key={chip}
                   className="border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-pixel text-[9px] text-[var(--accent)]"
@@ -370,6 +371,10 @@ export function App() {
         </Reveal>
 
         <Reveal>
+          <Leaderboard />
+        </Reveal>
+
+        <Reveal>
           <GameTalk />
         </Reveal>
 
@@ -465,7 +470,7 @@ export function App() {
                 />
                 <Faq
                   q="What is Pixel Pop Panic?"
-                  a="Our level based match game on this page. Twelve levels on a map, each with its own goal, moves limit and star ratings. Match four for striped blasters, five for a rainbow bomb, clear slime, collect crews and spend boosters when stuck. Progress saves on your device. Share your score on X and tag @MiniaturePixels."
+                  a="Our level based match game on this page. Twelve levels on a map, each with its own goal, moves limit and star ratings. Match four for striped blasters, five for a rainbow bomb, clear slime, collect crews and spend boosters when stuck. Progress saves on your device, winning scores can be submitted to the global leaderboard under your handle, and quest XP syncs to the backend with the same handle. Share your score on X and tag @MiniaturePixels."
                 />
                 <Faq
                   q="Where can I mint?"
@@ -618,7 +623,7 @@ function GameTalk() {
     {
       title: "12 LEVELS, ONE MAP",
       color: "var(--pink)",
-      body: "Every level carries its own goal. Hit the score target, collect the crew the level asks for, or clear the slime off the board, all inside a moves limit. Finish strong and take three stars home. Progress, stars and best scores save on your device, so the map remembers you.",
+      body: "Every level carries its own goal. Hit the score target, collect the crew the level asks for, or clear the slime off the board, all inside a moves limit. Finish strong and take three stars home. Progress, stars and best scores save on your device, and winning scores go onto the global leaderboard with your handle, all time and daily boards included.",
     },
     {
       title: "SPECIAL PIECES, BIG POPS",
@@ -750,7 +755,7 @@ function Reveal({ children }: { children: ReactNode }) {
 
 function Ticker() {
   const line =
-    "MINT IS LIVE ■ 7,777 MINIATURES ■ PLAY PIXEL POP PANIC ■ DEGEN ENERGY ONLY ■ BANDANAS, CROWNS AND HALOS ■ COMMON TO LEGENDARY ■ FOLLOW AND ENGAGE QUEST ■ MAKE MEMES AND GIFS ■ SHARE YOUR CREATION ■ RUN BY MUSE AI ■ LIVING ON RH ■ ";
+    "MINT IS LIVE ■ 7,777 MINIATURES ■ PLAY PIXEL POP PANIC ■ GLOBAL LEADERBOARD ■ DEGEN ENERGY ONLY ■ BANDANAS, CROWNS AND HALOS ■ COMMON TO LEGENDARY ■ FOLLOW AND ENGAGE QUEST ■ MAKE MEMES AND GIFS ■ SHARE YOUR CREATION ■ RUN BY MUSE AI ■ LIVING ON RH ■ ";
   return (
     <div className="overflow-hidden border-b-4 border-black bg-[var(--accent)] py-2" aria-hidden="true">
       <div className="marquee-track flex w-max whitespace-nowrap">

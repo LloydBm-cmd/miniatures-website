@@ -1,4 +1,12 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  HANDLE_EVENT,
+  SCORE_EVENT,
+  loadHandle,
+  saveHandle,
+  submitScore,
+  validateHandle,
+} from "./backend";
 import heroSkull from "./assets/hero-skull.webp";
 import bandanaRed from "./assets/bandana-red.webp";
 import bandanaRainbow from "./assets/bandana-rainbow.webp";
@@ -259,12 +267,28 @@ export function PixelPopPanic() {
   const [bonus, setBonus] = useState(0);
   const [earnedStars, setEarnedStars] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [movesUsed, setMovesUsed] = useState(0);
+  const [handle, setHandle] = useState(() =>
+    typeof window === "undefined" ? "" : loadHandle(),
+  );
+  const [submitState, setSubmitState] = useState<
+    "idle" | "sending" | "done" | "error"
+  >("idle");
+  const [submitMessage, setSubmitMessage] = useState("");
   const [message, setMessage] = useState("Pick a level and start popping.");
   const [soundOn, setSoundOn] = useState<boolean>(() => {
     const initial = typeof window === "undefined" ? true : loadSoundOn();
     soundOnRef.current = initial;
     return initial;
   });
+
+  useEffect(() => {
+    const onHandle = (event: Event) => {
+      setHandle(String((event as CustomEvent).detail ?? ""));
+    };
+    window.addEventListener(HANDLE_EVENT, onHandle);
+    return () => window.removeEventListener(HANDLE_EVENT, onHandle);
+  }, []);
 
   const jellyLeft = Object.values(jelly).filter((hp) => hp > 0).length;
   const totalStars = Object.values(progress.stars).reduce((s, n) => s + n, 0);
@@ -514,6 +538,9 @@ export function PixelPopPanic() {
     setBonus(0);
     setEarnedStars(0);
     setCopied(false);
+    setMovesUsed(0);
+    setSubmitState("idle");
+    setSubmitMessage("");
     setMessage(
       `Level ${index + 1}. ${goalText(config)} in ${config.moves} moves. Swipe or tap two neighbours to swap.`,
     );
@@ -847,6 +874,7 @@ export function PixelPopPanic() {
       playSound("bomb");
       const movesLeft = moves - 1;
       setMoves(movesLeft);
+      setMovesUsed((used) => used + 1);
       await resolve(next, movesLeft, score, collected, jelly, null, cleared);
       return;
     }
@@ -864,6 +892,7 @@ export function PixelPopPanic() {
     }
     const movesLeft = moves - 1;
     setMoves(movesLeft);
+    setMovesUsed((used) => used + 1);
     await resolve(next, movesLeft, score, collected, jelly, b);
   }
 
@@ -987,6 +1016,38 @@ export function PixelPopPanic() {
     setMessage("Five extra moves. Make them count.");
   }
 
+  async function submitToLeaderboard() {
+    const problem = validateHandle(handle);
+    if (problem) {
+      setSubmitState("error");
+      setSubmitMessage(problem);
+      return;
+    }
+    setSubmitState("sending");
+    setSubmitMessage("");
+    try {
+      const result = await submitScore({
+        handle,
+        level: levelIndex + 1,
+        score,
+        stars: earnedStars,
+        movesUsed: Math.max(1, movesUsed),
+      });
+      saveHandle(handle);
+      setSubmitState("done");
+      setSubmitMessage(
+        `On the board at rank ${result.rank} all time. The crew sees you, @${result.entry.handle}.`,
+      );
+      window.dispatchEvent(new CustomEvent(SCORE_EVENT));
+      playSound("powerup");
+    } catch (err) {
+      setSubmitState("error");
+      setSubmitMessage(
+        err instanceof Error ? err.message : "Score submission failed. Try again.",
+      );
+    }
+  }
+
   const shareText = `I scored ${score.toLocaleString()} on level ${levelIndex + 1} of Pixel Pop Panic, the tiny skull match game${
     phase === "won" ? `, with ${earnedStars} star${earnedStars === 1 ? "" : "s"}` : ""
   }. Think you can beat it? @MiniaturePixels`;
@@ -1081,7 +1142,8 @@ export function PixelPopPanic() {
         cascades for combo multipliers, build striped blasters from matches of four and
         a rainbow bomb from matches of five. Clear slime, collect crews, chase three
         stars on every level and spend boosters when the board turns mean. Progress
-        saves on this device.
+        saves on this device, and winning scores can go straight onto the global
+        leaderboard below.
       </p>
 
       {screen === "map" ? (
@@ -1419,6 +1481,58 @@ export function PixelPopPanic() {
                           : "Goal smashed on the last legs. The crew salutes you."
                         : `Goal was ${goalText(level).toLowerCase()}. You reached ${goalProgress}. One more run.`}
                     </p>
+                    {phase === "won" && (
+                      <form
+                        className="mt-5 border-2 border-[#facc15] bg-black/40 p-4 text-left"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          void submitToLeaderboard();
+                        }}
+                      >
+                        <label
+                          htmlFor="leaderboard-handle"
+                          className="font-pixel block text-[9px] leading-relaxed text-[#facc15]"
+                        >
+                          CLAIM YOUR SPOT ON THE LEADERBOARD
+                        </label>
+                        <div className="mt-3 flex gap-2">
+                          <input
+                            id="leaderboard-handle"
+                            value={handle}
+                            onChange={(event) => {
+                              setHandle(event.target.value);
+                              if (submitState !== "done") setSubmitState("idle");
+                            }}
+                            placeholder="your X handle"
+                            autoComplete="username"
+                            maxLength={25}
+                            disabled={submitState === "sending" || submitState === "done"}
+                            className="min-w-0 flex-1 border-2 border-[var(--border)] bg-black px-3 py-2.5 font-semibold text-[var(--text)] placeholder:text-[var(--dim)]"
+                          />
+                          <button
+                            type="submit"
+                            disabled={submitState === "sending" || submitState === "done"}
+                            className="pixel-btn shrink-0 bg-[#facc15] px-4 py-2.5 font-pixel text-[10px] text-[#3a2a02] disabled:opacity-60"
+                          >
+                            {submitState === "sending"
+                              ? "SENDING"
+                              : submitState === "done"
+                                ? "ON BOARD"
+                                : "SUBMIT SCORE"}
+                          </button>
+                        </div>
+                        {submitMessage && (
+                          <p
+                            role="status"
+                            className={`mt-2 text-sm font-semibold ${
+                              submitState === "error" ? "text-[#fda4af]" : "text-[var(--accent)]"
+                            }`}
+                          >
+                            {submitMessage}
+                          </p>
+                        )}
+                      </form>
+                    )}
                     <div className="mt-5 grid gap-2">
                       {phase === "won" && levelIndex + 1 < LEVELS.length ? (
                         <button

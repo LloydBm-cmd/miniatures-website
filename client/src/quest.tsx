@@ -1,4 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  HANDLE_EVENT,
+  fetchQuestProgress,
+  loadHandle,
+  saveHandle,
+  setQuestMission,
+  validateHandle,
+} from "./backend";
 
 export type QuestState = Record<string, boolean>;
 
@@ -100,6 +108,13 @@ export function Quest({
   onToggle: (id: string, value: boolean) => void;
 }) {
   const [burst, setBurst] = useState(0);
+  const [handle, setHandle] = useState(() =>
+    typeof window === "undefined" ? "" : loadHandle(),
+  );
+  const [syncState, setSyncState] = useState<"idle" | "syncing" | "done" | "error">("idle");
+  const [syncMessage, setSyncMessage] = useState("");
+  const syncedRef = useRef<Record<string, boolean>>({});
+  const firstSyncRef = useRef(true);
   const totalXp = TASKS.reduce((sum, t) => sum + t.xp, 0);
   const xp = TASKS.filter((t) => done[t.id]).reduce((sum, t) => sum + t.xp, 0);
   const doneCount = TASKS.filter((t) => done[t.id]).length;
@@ -112,6 +127,89 @@ export function Quest({
     return current;
   }, [xp]);
   const pct = Math.round((xp / totalXp) * 100);
+
+  useEffect(() => {
+    const onHandle = (event: Event) => {
+      setHandle(String((event as CustomEvent).detail ?? ""));
+    };
+    window.addEventListener(HANDLE_EVENT, onHandle);
+    return () => window.removeEventListener(HANDLE_EVENT, onHandle);
+  }, []);
+
+  // With a handle saved, mission changes sync to the backend automatically.
+  // The first pass pushes anything already done on this device.
+  useEffect(() => {
+    const saved = loadHandle();
+    if (!saved || validateHandle(saved)) return;
+    const changes = TASKS.filter((task) => {
+      const isDone = !!done[task.id];
+      if (firstSyncRef.current) return isDone;
+      return syncedRef.current[task.id] !== isDone;
+    });
+    firstSyncRef.current = false;
+    for (const task of TASKS) syncedRef.current[task.id] = !!done[task.id];
+    if (changes.length === 0) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        for (const task of changes) {
+          await setQuestMission(saved, task.id, !!done[task.id]);
+        }
+        if (!cancelled) {
+          setSyncState("done");
+          setSyncMessage(`Quest synced for @${saved}. XP is safe on the backend.`);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setSyncState("error");
+          setSyncMessage(
+            err instanceof Error
+              ? err.message
+              : "Quest sync failed. Progress still saves on this device.",
+          );
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
+
+  async function syncQuest() {
+    const problem = validateHandle(handle);
+    if (problem) {
+      setSyncState("error");
+      setSyncMessage(problem);
+      return;
+    }
+    setSyncState("syncing");
+    setSyncMessage("");
+    try {
+      saveHandle(handle);
+      // Push local completions, then pull the server copy and merge.
+      for (const task of TASKS) {
+        if (done[task.id]) await setQuestMission(handle, task.id, true);
+      }
+      const remote = await fetchQuestProgress(handle);
+      for (const task of TASKS) {
+        if (remote.missions[task.id] && !done[task.id]) onToggle(task.id, true);
+        syncedRef.current[task.id] = !!(done[task.id] || remote.missions[task.id]);
+      }
+      firstSyncRef.current = false;
+      setSyncState("done");
+      setSyncMessage(
+        `Synced. @${remote.handle} holds ${remote.xp} of ${remote.totalXp} XP on the backend.`,
+      );
+    } catch (err) {
+      setSyncState("error");
+      setSyncMessage(
+        err instanceof Error
+          ? err.message
+          : "Quest sync failed. Progress still saves on this device.",
+      );
+    }
+  }
 
   function toggle(task: Task) {
     const next = !done[task.id];
@@ -238,9 +336,50 @@ export function Quest({
           );
         })}
       </ol>
-      <p className="mt-4 text-sm text-[var(--dim)]">
-        Progress saves on this device, so you can leave and pick the quest back up.
-      </p>
+      <form
+        className="mt-6 border-2 border-[var(--border)] bg-[var(--surface)] p-5"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void syncQuest();
+        }}
+      >
+        <label htmlFor="quest-handle" className="font-pixel block text-[10px] leading-relaxed text-[var(--accent)]">
+          SAVE YOUR XP TO THE BACKEND
+        </label>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
+          Progress saves on this device either way. Add your X handle and sync, and
+          your missions and XP live on the backend too, ready on any device. The
+          same handle claims your leaderboard scores.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input
+            id="quest-handle"
+            value={handle}
+            onChange={(event) => setHandle(event.target.value)}
+            placeholder="your X handle"
+            autoComplete="username"
+            maxLength={25}
+            className="min-w-0 flex-1 border-2 border-[var(--border)] bg-black px-3 py-2.5 font-semibold text-[var(--text)] placeholder:text-[var(--dim)]"
+          />
+          <button
+            type="submit"
+            disabled={syncState === "syncing"}
+            className="pixel-btn shrink-0 bg-[var(--accent)] px-4 py-2.5 font-pixel text-[10px] text-[var(--accent-ink)] disabled:opacity-60"
+          >
+            {syncState === "syncing" ? "SYNCING" : "SYNC QUEST"}
+          </button>
+        </div>
+        {syncMessage && (
+          <p
+            role="status"
+            className={`mt-3 text-sm font-semibold ${
+              syncState === "error" ? "text-[#fda4af]" : "text-[var(--accent)]"
+            }`}
+          >
+            {syncMessage}
+          </p>
+        )}
+      </form>
     </section>
   );
 }
