@@ -109,6 +109,7 @@ const HASH_ALIASES: Record<string, ViewId> = {
   "quest-handle": "quest",
   "quote-url": "quest",
   "meme-top": "studio",
+  "gif-top": "studio",
   "gif-caption": "studio",
 };
 
@@ -542,7 +543,7 @@ export function App() {
                 />
                 <Faq
                   q="Can I post the memes and GIFs I make here?"
-                  a="Please do. Save them from the Studio view, post them, and tag @MiniaturePixels. The best ones get love from the crew in the replies."
+                  a="Please do. Shuffle a funny write-up or type your own words in the Studio, save the meme or GIF with the words baked in, post it, and tag @MiniaturePixels. The best ones get love from the crew in the replies."
                 />
                 <Faq
                   q="I need to reach a human. How?"
@@ -609,7 +610,7 @@ const HOME_CARDS: { id: ViewId; label: string; line: string; color: string }[] =
   { id: "game", label: "GAME", line: "Pixel Pop Panic. Twelve levels.", color: "#facc15" },
   { id: "quest", label: "QUESTS", line: "Follow, engage, earn XP.", color: "#a3e635" },
   { id: "whitelist", label: "WHITELIST", line: "Apply with handle and wallet.", color: "#22d3ee" },
-  { id: "studio", label: "STUDIO", line: "Make memes and GIFs.", color: "#f472b6" },
+  { id: "studio", label: "STUDIO", line: "Memes, GIFs, funny write-ups.", color: "#f472b6" },
   { id: "faq", label: "FAQ", line: "What this is, exactly.", color: "#facc15" },
 ];
 
