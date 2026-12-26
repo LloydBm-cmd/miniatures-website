@@ -17,6 +17,11 @@ export interface D1Database {
 export interface Env {
   DB?: D1Database;
   RATE_LIMIT_SALT?: string;
+  // Optional Cloudflare Turnstile keys. When both are set, human
+  // verification uses Turnstile; when absent, the built in challenge
+  // below runs instead and forms keep working either way.
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
 }
 
 export interface PagesContext {
@@ -62,7 +67,10 @@ export const QUEST_XP: Record<string, number> = {
   "repost-pinned": 75,
   reply: 75,
   create: 150,
-  opensea: 100,
+  "explore-art": 100,
+  // Link submitted by the visitor, stored pending review in
+  // quest_submissions. XP counts only after a human approves it.
+  "quote-tweet": 125,
 };
 export const QUEST_TOTAL_XP = Object.values(QUEST_XP).reduce(
   (sum, xp) => sum + xp,
@@ -124,7 +132,7 @@ export function requireSameOrigin(request: Request) {
   }
 }
 
-const MAX_BODY_BYTES = 2048;
+const MAX_BODY_BYTES = 4096;
 
 export async function readJsonBody(request: Request): Promise<Record<string, unknown>> {
   const contentType = request.headers.get("content-type") ?? "";
@@ -248,6 +256,13 @@ export async function rateLimit(
   }
 }
 
+export interface QuestSubmissionRow {
+  mission_id: string;
+  url: string;
+  status: "pending" | "approved" | "rejected";
+  updated_at: number;
+}
+
 export async function questState(db: D1Database, handle: string, handleKey: string) {
   const { results } = await db
     .prepare("SELECT mission_id FROM quest_progress WHERE handle_key = ?")
@@ -257,12 +272,247 @@ export async function questState(db: D1Database, handle: string, handleKey: stri
   let xp = 0;
   for (const missionId of Object.keys(QUEST_XP)) missions[missionId] = false;
   for (const row of results) {
-    if (row.mission_id in QUEST_XP) {
+    // Quote tweet XP never comes from quest_progress, only from an
+    // approved link submission below.
+    if (row.mission_id in QUEST_XP && row.mission_id !== "quote-tweet") {
       missions[row.mission_id] = true;
       xp += QUEST_XP[row.mission_id] ?? 0;
     }
   }
-  return { ok: true, handle, missions, xp, totalXp: QUEST_TOTAL_XP };
+  let submissionRows: QuestSubmissionRow[] = [];
+  try {
+    const found = await db
+      .prepare(
+        "SELECT mission_id, url, status, updated_at FROM quest_submissions WHERE handle_key = ?",
+      )
+      .bind(handleKey)
+      .all<QuestSubmissionRow>();
+    submissionRows = found.results;
+  } catch (err) {
+    // Before migration 0003 runs the table is absent; quest reads keep
+    // working and simply report no submissions.
+    if (!(err instanceof Error && /no such table/i.test(err.message))) throw err;
+  }
+  const submissions: Record<
+    string,
+    { missionId: string; url: string; status: string; updatedAt: number }
+  > = {};
+  for (const row of submissionRows) {
+    submissions[row.mission_id] = {
+      missionId: row.mission_id,
+      url: row.url,
+      status: row.status,
+      updatedAt: row.updated_at,
+    };
+    if (row.status === "approved" && row.mission_id in QUEST_XP) {
+      missions[row.mission_id] = true;
+      xp += QUEST_XP[row.mission_id] ?? 0;
+    }
+  }
+  return {
+    ok: true,
+    handle,
+    missions,
+    submissions,
+    xp,
+    totalXp: QUEST_TOTAL_XP,
+    humanPass: null as string | null,
+  };
+}
+
+// Human verification on every submission (whitelist application, quest
+// sync, quote link, leaderboard score). With TURNSTILE_SITE_KEY and
+// TURNSTILE_SECRET_KEY set in the Pages environment, the Turnstile token
+// is verified with Cloudflare. Otherwise a built in fallback runs: a
+// server issued single use math challenge (answer never leaves the
+// server), a honeypot field and a minimum fill time. Passing either way
+// issues a 15 minute pass so one check covers a session of submissions.
+const HUMAN_PASS_MS = 15 * 60 * 1000;
+const HUMAN_CHALLENGE_MS = 10 * 60 * 1000;
+const HUMAN_MIN_FILL_MS = 1000;
+
+export function humanConfig(env: Env) {
+  const siteKey = env.TURNSTILE_SITE_KEY?.trim();
+  const secretKey = env.TURNSTILE_SECRET_KEY?.trim();
+  return siteKey && secretKey
+    ? { mode: "turnstile" as const, turnstileSiteKey: siteKey }
+    : { mode: "challenge" as const, turnstileSiteKey: null };
+}
+
+export interface HumanProof {
+  passToken?: string;
+  turnstileToken?: string;
+  challengeId?: string;
+  answer?: string;
+  honeypot?: string;
+}
+
+export function cleanHumanProof(raw: unknown): HumanProof {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const body = raw as Record<string, unknown>;
+  const pick = (name: string, max: number) =>
+    typeof body[name] === "string" && (body[name] as string).length <= max
+      ? (body[name] as string)
+      : undefined;
+  return {
+    passToken: pick("passToken", 80),
+    turnstileToken: pick("turnstileToken", 2048),
+    challengeId: pick("challengeId", 80),
+    answer: pick("answer", 20),
+    honeypot: pick("honeypot", 100),
+  };
+}
+
+function humanTablesMissing(err: unknown): ApiError | null {
+  if (err instanceof Error && /no such table/i.test(err.message)) {
+    return new ApiError(
+      503,
+      "The human check backend is warming up. Run migration 0003, then try again in a bit.",
+    );
+  }
+  return null;
+}
+
+export async function issueHumanChallenge(db: D1Database) {
+  const now = Date.now();
+  try {
+    await db
+      .prepare("DELETE FROM human_challenges WHERE expires_at < ?")
+      .bind(now)
+      .run();
+    const a = 2 + Math.floor(Math.random() * 8);
+    const b = 2 + Math.floor(Math.random() * 8);
+    const op = ["+", "-", "x"][Math.floor(Math.random() * 3)] ?? "+";
+    const [left, right] = op === "-" && b > a ? [b, a] : [a, b];
+    const answer =
+      op === "+" ? left + right : op === "-" ? left - right : left * right;
+    const id = crypto.randomUUID();
+    const expiresAt = now + HUMAN_CHALLENGE_MS;
+    await db
+      .prepare(
+        "INSERT INTO human_challenges (id, answer, issued_at, expires_at) VALUES (?, ?, ?, ?)",
+      )
+      .bind(id, String(answer), now, expiresAt)
+      .run();
+    return { challengeId: id, question: `What is ${left} ${op} ${right}?`, expiresAt };
+  } catch (err) {
+    throw humanTablesMissing(err) ?? err;
+  }
+}
+
+export async function verifyHuman(
+  db: D1Database,
+  env: Env,
+  proof: HumanProof,
+): Promise<string> {
+  const now = Date.now();
+  try {
+    if (proof.passToken) {
+      const pass = await db
+        .prepare("SELECT token, expires_at FROM human_passes WHERE token = ?")
+        .bind(proof.passToken)
+        .first<{ token: string; expires_at: number }>();
+      if (pass && pass.expires_at > now) return pass.token;
+    }
+    if (proof.honeypot) {
+      throw new ApiError(400, "Human check failed. Reload the check and try again.");
+    }
+    const secretKey = env.TURNSTILE_SECRET_KEY?.trim();
+    const siteKey = env.TURNSTILE_SITE_KEY?.trim();
+    if (secretKey && siteKey) {
+      if (!proof.turnstileToken) {
+        throw new ApiError(400, "Complete the human check, then submit again.");
+      }
+      let verified = false;
+      try {
+        const response = await fetch(
+          "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ secret: secretKey, response: proof.turnstileToken }),
+          },
+        );
+        const data = (await response.json()) as { success?: boolean };
+        verified = data.success === true;
+      } catch {
+        verified = false;
+      }
+      if (!verified) {
+        throw new ApiError(400, "Human check failed. Complete it again and resubmit.");
+      }
+    } else {
+      if (!proof.challengeId || proof.answer === undefined) {
+        throw new ApiError(400, "Answer the human check question, then submit again.");
+      }
+      const challenge = await db
+        .prepare(
+          "SELECT id, answer, issued_at, expires_at FROM human_challenges WHERE id = ?",
+        )
+        .bind(proof.challengeId)
+        .first<{ id: string; answer: string; issued_at: number; expires_at: number }>();
+      // Single use either way: a wrong answer means a fresh question.
+      await db
+        .prepare("DELETE FROM human_challenges WHERE id = ?")
+        .bind(proof.challengeId)
+        .run();
+      if (!challenge || challenge.expires_at < now) {
+        throw new ApiError(
+          400,
+          "That human check expired. Answer the new question and resubmit.",
+        );
+      }
+      if (now - challenge.issued_at < HUMAN_MIN_FILL_MS) {
+        throw new ApiError(
+          400,
+          "That was a touch too fast. Answer the new question and resubmit.",
+        );
+      }
+      if (proof.answer.trim() !== challenge.answer) {
+        throw new ApiError(400, "Human check answer was off. Try the new question.");
+      }
+    }
+    const token = crypto.randomUUID();
+    await db
+      .prepare("INSERT INTO human_passes (token, expires_at) VALUES (?, ?)")
+      .bind(token, now + HUMAN_PASS_MS)
+      .run();
+    await db
+      .prepare("DELETE FROM human_passes WHERE expires_at < ?")
+      .bind(now)
+      .run();
+    return token;
+  } catch (err) {
+    throw humanTablesMissing(err) ?? err;
+  }
+}
+
+// Quote tweet link: must be an x.com or twitter.com status URL belonging
+// to the submitting handle. Stored normalized to x.com.
+export function cleanQuoteUrl(raw: unknown, handle: string, handleKey: string): string {
+  if (typeof raw !== "string" || raw.trim().length > 300) {
+    throw new ApiError(400, "Paste the full link to your quote post.");
+  }
+  const match = raw
+    .trim()
+    .match(
+      /^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{2,24})\/status\/(\d{5,25})(?:[/?#].*)?$/,
+    );
+  if (!match) {
+    throw new ApiError(
+      400,
+      "Paste the full link to your quote post, like https://x.com/yourhandle/status/1234567890",
+    );
+  }
+  const urlHandle = match[1] ?? "";
+  const statusId = match[2] ?? "";
+  if (urlHandle.toLowerCase() !== handleKey) {
+    throw new ApiError(
+      400,
+      `That link belongs to @${urlHandle}, not @${handle}. Submit your own quote post.`,
+    );
+  }
+  return `https://x.com/${handle}/status/${statusId}`;
 }
 
 // Whitelist campaign. Suggested XP is a guide shown in the UI, not a gate:

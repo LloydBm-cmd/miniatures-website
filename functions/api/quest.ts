@@ -2,6 +2,7 @@ import {
   ApiError,
   QUEST_XP,
   cleanHandle,
+  cleanHumanProof,
   ensurePlayer,
   errorResponse,
   json,
@@ -10,6 +11,7 @@ import {
   readJsonBody,
   requireDb,
   requireSameOrigin,
+  verifyHuman,
   type PagesContext,
 } from "./_lib";
 
@@ -25,7 +27,7 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
   }
 }
 
-// POST /api/quest  { handle, missionId, completed? }
+// POST /api/quest  { handle, missionId, completed?, human }
 // Completing is idempotent. completed: false undoes a mission.
 // XP always comes from the fixed server table.
 export async function onRequestPost({ request, env }: PagesContext): Promise<Response> {
@@ -44,6 +46,14 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
       throw new ApiError(400, "completed must be true or false.");
     }
 
+    if (missionId === "quote-tweet") {
+      throw new ApiError(
+        400,
+        "Quote tweet XP is earned by submitting your post link for review, not by marking it done.",
+      );
+    }
+
+    const humanPass = await verifyHuman(db, env, cleanHumanProof(body.human));
     const now = Date.now();
     await rateLimit(db, request, env, "quest-post", 30, now);
     await ensurePlayer(db, handle, handleKey, now);
@@ -64,7 +74,8 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
         .run();
     }
 
-    return json(await questState(db, handle, handleKey));
+    const state = await questState(db, handle, handleKey);
+    return json({ ...state, humanPass });
   } catch (err) {
     return errorResponse(err);
   }

@@ -3,6 +3,7 @@ import {
   QUEST_TOTAL_XP,
   WL_SUGGESTED_XP,
   cleanHandle,
+  cleanHumanProof,
   cleanReferral,
   cleanWallet,
   ensurePlayer,
@@ -13,6 +14,7 @@ import {
   readJsonBody,
   requireDb,
   requireSameOrigin,
+  verifyHuman,
   whitelistEligibility,
   type D1Database,
   type PagesContext,
@@ -101,13 +103,14 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
       found: !!row,
       application: row ? publicApplication(row) : null,
       eligibility,
+      humanPass: null,
     });
   } catch (err) {
     return whitelistError(err);
   }
 }
 
-// POST /api/whitelist  { handle, wallet, referralHandle? }
+// POST /api/whitelist  { handle, wallet, referralHandle?, human }
 // XP and best score snapshots are computed server side from quest_progress
 // and scores, never trusted from the client. Applying again with the same
 // handle and wallet refreshes the snapshot and returns the existing status.
@@ -125,6 +128,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
       throw new ApiError(400, "Your referral cannot be yourself. Bring a friend instead.");
     }
 
+    const humanPass = await verifyHuman(db, env, cleanHumanProof(body.human));
     const now = Date.now();
     await rateLimit(db, request, env, "whitelist-post", 5, now);
     await ensurePlayer(db, handle, handleKey, now);
@@ -151,6 +155,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
         conflict: null,
         application: publicApplication(refreshed ?? byHandle),
         eligibility,
+        humanPass,
       });
     }
     if (byHandle || byWallet) {
@@ -162,6 +167,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
         conflict: byHandle ? "handle" : "wallet",
         application: publicApplication(row),
         eligibility,
+        humanPass,
       });
     }
 
@@ -194,6 +200,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
         conflict: null,
         application: publicApplication(inserted),
         eligibility,
+        humanPass,
       },
       201,
     );

@@ -2,6 +2,7 @@ import {
   ApiError,
   LEVELS,
   cleanHandle,
+  cleanHumanProof,
   ensurePlayer,
   errorResponse,
   intField,
@@ -11,6 +12,7 @@ import {
   requireDb,
   requireSameOrigin,
   utcDay,
+  verifyHuman,
   type PagesContext,
 } from "./_lib";
 
@@ -67,7 +69,7 @@ export async function onRequestGet({ request, env }: PagesContext): Promise<Resp
   }
 }
 
-// POST /api/leaderboard  { handle, level, score, stars, movesUsed }
+// POST /api/leaderboard  { handle, level, score, stars, movesUsed, human }
 export async function onRequestPost({ request, env }: PagesContext): Promise<Response> {
   try {
     requireSameOrigin(request);
@@ -103,6 +105,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
       throw new ApiError(400, "Those stars do not match that score.");
     }
 
+    const humanPass = await verifyHuman(db, env, cleanHumanProof(body.human));
     const now = Date.now();
     await rateLimit(db, request, env, "leaderboard-post", 10, now);
 
@@ -141,6 +144,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
       {
         ok: true,
         rank,
+        humanPass,
         entry: { rank, handle, score, level: levelNumber, stars, createdAt: now },
       },
       201,
