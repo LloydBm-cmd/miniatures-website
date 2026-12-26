@@ -1,0 +1,63 @@
+# Dependencies and caches
+node_modules/
+.bun-cache/
+.cache/
+
+# Build output
+dist/
+client/dist/
+server/dist/
+.space-build/
+.space-build-cvm/
+.space-build-cloudflare/
+*.tsbuildinfo
+coverage/
+
+# Database files and private data
+app.db
+app.db-shm
+app.db-wal
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+blobs/
+
+# Waitlist data and exports (never commit signup data)
+waitlist*.csv
+waitlist*.json
+signups*.csv
+signups*.json
+
+# Local runtime and internal project files
+audits/
+.harness/
+.xmds-icon
+AGENTS.md
+DATA-PLAN.md
+DATA-PLAN-DRAFT.md
+client/src/assets/media-generation-*.json
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
+
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*
+*secret*
+*token*
+.netrc
+
+# OS and editor noise
+.DS_Store
+*.log
+.idea/
+.vscode/
