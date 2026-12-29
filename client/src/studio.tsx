@@ -9,6 +9,10 @@ import purpleMohawkTeaser from "./assets/miniature-purple-mohawk-teaser.svg";
 import purpleMohawkGlimpse from "./assets/miniature-purple-mohawk-glimpse.svg";
 import haloWingsTeaser from "./assets/miniature-halo-wings-teaser.svg";
 import haloWingsGlimpse from "./assets/miniature-halo-wings-glimpse.svg";
+import cowboyHatTeaser from "./assets/miniature-cowboy-hat-teaser.svg";
+import cowboyHatGlimpse from "./assets/miniature-cowboy-hat-glimpse.svg";
+import topHatTeaser from "./assets/miniature-top-hat-teaser.svg";
+import topHatGlimpse from "./assets/miniature-top-hat-glimpse.svg";
 
 /* Pre-reveal art only. Blender prototypes based on the initially created
    Miniature identity, shown as silhouettes with partial glimpses. The full
@@ -37,7 +41,7 @@ export const ART_STYLES: ArtStyle[] = [
     src: redBandanaGlimpse,
     teaser: redBandanaTeaser,
     blurb: "A familiar silhouette, mostly in the dark. One glimpse, then the lights go back out.",
-    hint: "Something red up top, a cool glow across the eyes.",
+    hint: "Something red up top, drawn bold, eyes in shadow.",
     color: "#f87171",
     ink: "#3a0a0a",
     filter: "none",
@@ -84,6 +88,28 @@ export const ART_STYLES: ArtStyle[] = [
     hint: "A ring of light and the edge of wings.",
     color: "#fde68a",
     ink: "#3a2a02",
+    filter: "none",
+  },
+  {
+    id: "shadow-06",
+    name: "Shadow 06",
+    src: cowboyHatGlimpse,
+    teaser: cowboyHatTeaser,
+    blurb: "A wide brim and a quiet stare. The rest stays sealed until mint out.",
+    hint: "A cowboy hat silhouette against a simple spot.",
+    color: "#fb923c",
+    ink: "#3a1a02",
+    filter: "none",
+  },
+  {
+    id: "shadow-07",
+    name: "Shadow 07",
+    src: topHatGlimpse,
+    teaser: topHatTeaser,
+    blurb: "Tall hat, handsome shadow, no two alike. One glimpse only.",
+    hint: "A top hat outline, clean clothes, simple background.",
+    color: "#4ade80",
+    ink: "#052e12",
     filter: "none",
   },
 ];
@@ -388,7 +414,7 @@ export const WRITE_UPS: Record<WriteUpCategory, WriteUp[]> = {
   Art: [
     { top: "SHADOWS ONLY", bottom: "REVEAL AFTER MINT OUT" },
     { top: "ONE SMALL GLIMPSE", bottom: "THEN THE LIGHTS GO OUT" },
-    { top: "BANDANA SOMETIMES", bottom: "CAPS AND EARRINGS TOO" },
+    { top: "NO TWO ALIKE", bottom: "UNIQUE TRAITS AND BACKGROUNDS" },
     { top: "NO GLASSES", bottom: "NO PROBLEM" },
     { top: "3,333 3D CHARACTERS", bottom: "EVERY RARITY UNIQUE" },
     { top: "WHO IS IN THERE", bottom: "HOLDERS FIND OUT FIRST" },

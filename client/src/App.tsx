@@ -214,83 +214,46 @@ export function App() {
       <HumanGate />
 
       {view === "home" && (
-        <>
-          <main className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-            {/* Hero: the announcement is the headline. */}
-            <section id="home" className="grid items-center gap-6 pt-6 sm:pt-10 lg:grid-cols-2 lg:gap-12">
+        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
+          <section className="pt-5 sm:pt-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <p className="inline-flex items-center gap-2 border-2 border-[var(--accent)] bg-[var(--surface)] px-3 py-2 font-pixel text-[10px] leading-relaxed text-[var(--accent)]">
-                  <span aria-hidden="true" className="blink">▮</span> COMING SOON
-                </p>
-                <h1
-                  aria-label="Miniatures"
-                  className="font-display mt-4 text-[clamp(2.2rem,10vw,4.6rem)] leading-[1.02]"
-                >
-                  {"MINIATURES".split("").map((letter, i) => (
-                    <span key={i} style={{ color: LETTER_COLORS[i] ?? "#a3e635" }}>
-                      {letter}
-                    </span>
-                  ))}
+                <p className="font-pixel text-[10px] text-[var(--accent)]">COMING SOON · MINT NOT LIVE</p>
+                <h1 aria-label="Miniatures" className="font-display mt-2 text-[clamp(2.4rem,9vw,5rem)] leading-none">
+                  {"MINIATURES".split("").map((letter,i)=>(<span key={i} style={{color:LETTER_COLORS[i]??"#a3e635"}}>{letter}</span>))}
                 </h1>
-                <p className="font-display mt-4 text-[clamp(1.55rem,6.5vw,3.1rem)] leading-[1.12]">
-                  A NEW WORLD OF <span className="text-[var(--accent)]">ART</span>
-                  <br />
-                  COMING TO <span className="text-[var(--cyan)]">ROBINHOOD</span>
-                </p>
-                <p className="mt-4 text-xl font-extrabold sm:text-2xl">NFTs with a culture.</p>
-                <p className="mt-2 max-w-xl font-semibold leading-relaxed text-[var(--dim)]">
-                  3,333 3D interactive characters, each with its own unique
-                  rarity. For now they stay in shadow: silhouettes and partial
-                  glimpses only. The reveal happens after mint out, when
-                  holders meet who they got.
-                </p>
-                <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-                  <a
-                    href="#art"
-                    className="pixel-btn bg-[var(--accent)] px-4 py-4 text-center font-pixel text-[11px] text-[var(--accent-ink)] sm:px-7"
-                  >
-                    EXPLORE THE MYSTERY
-                  </a>
-                  <a
-                    href="#quest"
-                    className="pixel-btn bg-[var(--cyan)] px-4 py-4 text-center font-pixel text-[11px] text-[#062a33] sm:px-7"
-                  >
-                    JOIN THE COMMUNITY
-                  </a>
-                </div>
+                <p className="mt-2 text-lg font-extrabold">3,333 3D characters. Seven shadows.</p>
               </div>
+              <div className="flex gap-2">
+                <a href="#quest" className="pixel-btn bg-[var(--accent)] px-5 py-4 font-pixel text-[11px] text-[var(--accent-ink)]">QUESTS · 775 XP</a>
+                <a href="#whitelist" className="pixel-btn bg-[var(--cyan)] px-5 py-4 font-pixel text-[11px] text-[#062a33]">WHITELIST</a>
+              </div>
+            </div>
+            <div className="mt-5"><TeaserStage variant="hero" /></div>
+          </section>
 
-              <TeaserStage variant="hero" />
-            </section>
-          </main>
+          <section className="mt-6 grid gap-3 sm:grid-cols-2" aria-label="Whitelist and quests">
+            <a href="#quest" className="block bg-[var(--surface)] p-5" style={{boxShadow:"inset 0 6px 0 0 var(--accent)"}}>
+              <p className="font-pixel text-[11px] text-[var(--accent)]">1 · QUESTS</p>
+              <p className="font-display mt-2 text-2xl">8 MISSIONS · 775 XP</p>
+              <p className="mt-1 text-sm text-[var(--dim)]">Follow. Engage. Quote. Create.</p>
+            </a>
+            <a href="#whitelist" className="block bg-[var(--surface)] p-5" style={{boxShadow:"inset 0 6px 0 0 var(--cyan)"}}>
+              <p className="font-pixel text-[11px] text-[var(--cyan)]">2 · WHITELIST</p>
+              <p className="font-display mt-2 text-2xl">APPLY</p>
+              <p className="mt-1 text-sm text-[var(--dim)]">300 XP suggested. Handle + wallet.</p>
+            </a>
+          </section>
 
-          <ArtStrip />
-
-          <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
-            <nav aria-label="Explore Miniatures" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {HOME_CARDS.map((card) => (
-                <a
-                  key={card.id}
-                  href={`#${card.id}`}
-                  aria-label={`Open ${card.label.toLowerCase()}`}
-                  className="group bg-[var(--surface)] p-4"
-                  style={{ boxShadow: `inset 0 6px 0 0 ${card.color}` }}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="font-pixel text-[10px] leading-relaxed" style={{ color: card.color }}>
-                      {card.label}
-                    </span>
-                    <span aria-hidden="true" className="font-pixel text-xs text-[var(--dim)] group-hover:text-[var(--text)]">
-                      ▸
-                    </span>
-                  </span>
-                  <span className="mt-2 block text-sm leading-snug text-[var(--dim)]">{card.line}</span>
-                </a>
-              ))}
-            </nav>
-            <SiteFooter />
-          </main>
-        </>
+          <nav className="mt-4 flex flex-wrap gap-2 font-pixel text-[9px]" aria-label="More">
+            <a className="border-2 border-[var(--border)] px-3 py-3" href="#art">MYSTERY</a>
+            <a className="border-2 border-[var(--border)] px-3 py-3" href="#globe">GLOBE</a>
+            <a className="border-2 border-[var(--border)] px-3 py-3" href="#studio">STUDIO</a>
+            <a className="border-2 border-[var(--border)] px-3 py-3" href="#game">GAME</a>
+            <a className="border-2 border-[var(--border)] px-3 py-3" href="#faq">FAQ</a>
+          </nav>
+          <SiteFooter />
+        </main>
       )}
 
       {view === "art" && (
@@ -306,7 +269,7 @@ export function App() {
               The collection is 3,333 3D interactive characters coming to
               Robinhood, each with its own unique rarity. This site does not
               reveal them. No full trait gallery, no rarity board, no
-              showing everything early. Five shadows, one partial glimpse
+              showing everything early. Seven shadows, one partial glimpse
               each, and the rest stays sealed until the reveal after mint
               out.
             </p>
@@ -345,7 +308,7 @@ export function App() {
             </div>
 
             <h3 className="font-display mt-12 text-xl leading-tight sm:text-3xl">
-              FIVE SHADOWS
+              SEVEN SHADOWS
             </h3>
             <p className="mt-2 max-w-2xl leading-relaxed text-[var(--dim)]">
               Steal a glimpse of each one. That is all anyone gets before the
@@ -495,7 +458,7 @@ export function App() {
                 />
                 <Faq
                   q="Where can I see the collection?"
-                  a="Not in full, not yet, and that is deliberate. The Art view shows five shadows with one partial glimpse each, and the Globe view spins silhouettes. The full characters, traits and rarity reveal after mint out, when holders see what they got. Day-to-day life of the project happens on X at @MiniaturePixels."
+                  a="Not in full, not yet, and that is deliberate. The Art view shows seven shadows with one partial glimpse each, and the Globe view spins silhouettes. The full characters, traits and rarity reveal after mint out, when holders see what they got. Day-to-day life of the project happens on X at @MiniaturePixels."
                 />
                 <Faq
                   q="When is the reveal?"
@@ -507,7 +470,7 @@ export function App() {
                 />
                 <Faq
                   q="Do they all wear bandanas and glasses?"
-                  a="No, and neither appears on everything. Some Miniatures wear a bandana, some wear caps, some wear earrings, some go bare-headed with other headwear, and the eyes and eyewear change from character to character. Each one has its own combination of traits. The full trait list stays sealed until the reveal after mint out."
+                  a="No, and neither appears on everything. Bandanas mix with face caps, hats, cowboy hats and different headwears. Traits include smoking pipes, one-eyed looks, jackets, glasses sometimes, skeletals, earrings, mohawk and crown. No visor. No two Miniatures look alike: unique trait combination, background, colors and rarity score per token, duplicate-checked in generation. Hand-drawn illustrated finish, clean linework and shading, professional collectible quality. Each one has its own combination of traits. The full trait list stays sealed until the reveal after mint out."
                 />
                 <Faq
                   q="Will my Miniature know my name?"
@@ -550,7 +513,7 @@ export function App() {
                 <LinkRow
                   href="#art"
                   title="Meet the shadows"
-                  body="Five silhouettes, one partial glimpse each. Full reveal after mint out."
+                  body="Seven silhouettes, one partial glimpse each. Full reveal after mint out."
                   color="var(--cyan)"
                 />
                 <LinkRow
@@ -575,24 +538,15 @@ export function App() {
    phones so nothing is cut off, one row from small screens up. */
 const NAV_LINKS: { id: ViewId; label: string; color: string }[] = [
   { id: "home", label: "HOME", color: "#a3e635" },
-  { id: "art", label: "MYSTERY", color: "#f472b6" },
-  { id: "globe", label: "GLOBE", color: "#22d3ee" },
-  { id: "game", label: "GAME", color: "#facc15" },
   { id: "quest", label: "QUESTS", color: "#a3e635" },
   { id: "whitelist", label: "WHITELIST", color: "#22d3ee" },
+  { id: "art", label: "MYSTERY", color: "#f472b6" },
+  { id: "globe", label: "GLOBE", color: "#22d3ee" },
   { id: "studio", label: "STUDIO", color: "#f472b6" },
+  { id: "game", label: "GAME", color: "#facc15" },
   { id: "faq", label: "FAQ", color: "#facc15" },
 ];
 
-const HOME_CARDS: { id: ViewId; label: string; line: string; color: string }[] = [
-  { id: "art", label: "MYSTERY", line: "Five shadows. Reveal after mint out.", color: "#f472b6" },
-  { id: "globe", label: "GLOBE", line: "Spin the shadow globe.", color: "#22d3ee" },
-  { id: "game", label: "GAME", line: "Pixel Pop Panic. Twelve levels.", color: "#facc15" },
-  { id: "quest", label: "QUESTS", line: "Follow, engage, earn XP.", color: "#a3e635" },
-  { id: "whitelist", label: "WHITELIST", line: "Apply with handle and wallet.", color: "#22d3ee" },
-  { id: "studio", label: "STUDIO", line: "Shadow memes, GIFs, write-ups.", color: "#f472b6" },
-  { id: "faq", label: "FAQ", line: "What this is, exactly.", color: "#facc15" },
-];
 
 function SiteNav({
   active,
@@ -638,30 +592,6 @@ function SiteNav({
         })}
       </div>
     </nav>
-  );
-}
-
-function ArtStrip() {
-  const looped = [...ART_STYLES, ...ART_STYLES, ...ART_STYLES, ...ART_STYLES];
-  return (
-    <div className="mt-8 overflow-hidden border-y-4 border-black bg-[var(--surface)] py-3" aria-hidden="true">
-      <div className="marquee-rev flex w-max gap-3 pr-3">
-        {looped.map((style, i) => (
-          <span key={`${style.id}-${i}`} className="relative shrink-0">
-            <img
-              src={style.teaser}
-              alt=""
-              className="h-24 w-24 object-cover sm:h-36 sm:w-36"
-              loading="lazy"
-            />
-            <span
-              className="absolute inset-x-0 bottom-0 h-2"
-              style={{ background: style.color }}
-            />
-          </span>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -793,7 +723,7 @@ function GameTalk() {
 
 function Ticker() {
   const line =
-    "3,333 3D CHARACTERS IN SHADOW ■ EVERY RARITY UNIQUE ■ REVEAL AFTER MINT OUT ■ BANDANA SOMETIMES, CAPS AND EARRINGS TOO ■ PLAY PIXEL POP PANIC ■ EARN YOUR SPOT ■ RUN BY MUSE AI ■ ";
+    "3,333 3D CHARACTERS IN SHADOW ■ EVERY RARITY UNIQUE ■ REVEAL AFTER MINT OUT ■ NO TWO ALIKE, UNIQUE TRAITS AND BACKGROUNDS ■ PLAY PIXEL POP PANIC ■ EARN YOUR SPOT ■ RUN BY MUSE AI ■ ";
   return (
     <div className="overflow-hidden border-b-4 border-black bg-[var(--accent)] py-2" aria-hidden="true">
       <div className="marquee-track flex w-max whitespace-nowrap">

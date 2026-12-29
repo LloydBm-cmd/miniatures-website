@@ -110,7 +110,7 @@ export function TeaserStage({
       </div>
 
       <div
-        className="mt-3 grid grid-cols-5 gap-2"
+        className="mt-3 grid grid-cols-7 gap-2"
         role="group"
         aria-label="Choose a shadow"
       >
@@ -157,7 +157,7 @@ export function ShadowGrid({ onPick }: { onPick: (index: number) => void }) {
   const [glimpsed, setGlimpsed] = useState<Record<string, boolean>>({});
 
   return (
-    <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-5">
+    <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
       {ART_STYLES.map((style, i) => {
         const showing = !!glimpsed[style.id];
         return (
@@ -233,8 +233,12 @@ const TRAIT_HINTS = [
   "Other headwear",
   "Different eyes",
   "Eyewear sometimes",
-  "Bandana sometimes",
+  "Bandanas, face caps, cowboy hats and more",
   "Many kinds of traits",
+  "Not all smoking",
+  "Not all fully skeletal",
+  "Not all one eyed",
+  "No two alike",
 ];
 
 export function TraitVariety() {
@@ -244,7 +248,7 @@ export function TraitVariety() {
         NOT EVERYONE MATCHES
       </h3>
       <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-        The bandana does not appear on everything, and neither do glasses.
+        Bandanas mix with face caps, hats, cowboy hats and different headwears, none of them on everything. Glasses only sometimes. The visor is eliminated.
         Some Miniatures wear caps, some wear earrings, some go bare-headed,
         and the eyes change from character to character. Each of the 3,333
         carries its own traits and its own unique rarity. The full trait list
