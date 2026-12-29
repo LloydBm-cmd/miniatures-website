@@ -105,8 +105,9 @@ export function ArtGlobe({ onPick }: { onPick: (index: number) => void }) {
         THE 3,333 ART GLOBE
       </h2>
       <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-        A little earth made of Miniatures. Drag to spin it, tap a tile to see
-        that skull up close.
+        A little earth made of Miniatures, one tile for the crew behind the
+        3,333 3D characters. Drag to spin it, tap a tile to see that look up
+        close, then meet the character in 3D in the Art view.
       </p>
 
       <div className="mt-6 grid items-center gap-6 lg:grid-cols-[1.25fr_1fr]">
@@ -129,13 +130,24 @@ export function ArtGlobe({ onPick }: { onPick: (index: number) => void }) {
                 transform: `rotateX(${rot.x}deg) rotateY(${rot.y}deg)`,
               }}
             >
-              {tiles.map((tile) => {
+              {tiles.map((tile, tileIndex) => {
                 const tileStyle = ART_STYLES[tile.styleIndex] ?? ART_STYLES[0]!;
+                // Each look appears on several tiles. Only the first tile of
+                // each look is announced and focusable, so screen reader and
+                // keyboard users meet 16 looks, not 44 duplicates.
+                const duplicate =
+                  tiles.findIndex((t) => t.styleIndex === tile.styleIndex) !== tileIndex;
                 return (
                   <button
                     key={tile.key}
                     type="button"
-                    aria-label={`Enlarge ${tileStyle.name}, ${tileStyle.rarity}, ${tileStyle.bandana}`}
+                    aria-hidden={duplicate || undefined}
+                    tabIndex={duplicate ? -1 : undefined}
+                    aria-label={
+                      duplicate
+                        ? undefined
+                        : `Enlarge ${tileStyle.name}, ${tileStyle.rarity}, ${tileStyle.bandana}`
+                    }
                     onClick={() => {
                       if (!suppressClickRef.current) setSelected(tile.styleIndex);
                     }}

@@ -5,16 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import heroSkull from "./assets/hero-skull.webp";
 import { ART_STYLES, RARITY_META, Studio, type Creation, type Rarity } from "./studio";
-import bandanaRed from "./assets/bandana-red.webp";
-import bandanaGold from "./assets/bandana-gold.webp";
-import bandanaRainbow from "./assets/bandana-rainbow.webp";
-import bandanaCamo from "./assets/bandana-camo.webp";
-import traitCrown from "./assets/trait-crown.webp";
-import traitHelmet from "./assets/trait-helmet.webp";
-import traitMohawk from "./assets/trait-mohawk.webp";
-import traitHalo from "./assets/trait-halo.webp";
 import pfpGoldLegend from "./assets/pfp-gold-legend.png";
 import { ArtGlobe } from "./globe";
 import { Quest, type QuestState } from "./quest";
@@ -22,6 +13,7 @@ import { PixelPopPanic } from "./game";
 import { Leaderboard } from "./leaderboard";
 import { Whitelist } from "./whitelist";
 import { HumanGate } from "./human-check";
+import { Character3D } from "./character3d";
 
 // Plain React equivalent of the Muse SDK safe area scrim: a fixed strip
 // covering the device notch area so scrolled content never shows through it.
@@ -46,20 +38,6 @@ const LETTER_COLORS = [
   "#a3e635", "#22d3ee", "#f472b6", "#facc15", "#2f6bff", "#a3e635",
 ];
 
-const TAP_PHRASES = [
-  "The skull approves",
-  "Visor check passed",
-  "Head trait stays loud",
-  "Red bandana energy rising",
-  "Rarity differs around here",
-  "Tiny but loud",
-  "Culture loading",
-  "Pipe smoke rising",
-  "Still tiny, still here",
-  "Culture energy detected",
-];
-
-type FloatBit = { id: number; x: number; label: string; color: string };
 
 function loadQuest(): QuestState {
   try {
@@ -125,7 +103,14 @@ function isViewHash(): boolean {
 }
 
 export function App() {
-  const [artIndex, setArtIndex] = useState(0);
+  const [artIndex, setArtIndex] = useState(() => {
+    try {
+      const saved = Number(window.localStorage.getItem("miniatures-studio-art-v1"));
+      return Number.isInteger(saved) && saved >= 0 && saved < ART_STYLES.length ? saved : 0;
+    } catch {
+      return 0;
+    }
+  });
   const [rarityFilter, setRarityFilter] = useState<"All" | Rarity>("All");
   const [creations, setCreations] = useState<Creation[]>([]);
   const [quest, setQuest] = useState<QuestState>(() =>
@@ -192,7 +177,21 @@ export function App() {
 
   function useStyleInStudio(index: number) {
     setArtIndex(index);
+    try {
+      window.localStorage.setItem("miniatures-studio-art-v1", String(index));
+    } catch {
+      /* storage unavailable */
+    }
     navigate("studio");
+  }
+
+  function pickStudioArt(index: number) {
+    setArtIndex(index);
+    try {
+      window.localStorage.setItem("miniatures-studio-art-v1", String(index));
+    } catch {
+      /* storage unavailable */
+    }
   }
 
   return (
@@ -228,14 +227,14 @@ export function App() {
                 </p>
                 <p className="mt-4 text-xl font-extrabold sm:text-2xl">NFTs with a culture.</p>
                 <p className="mt-2 max-w-xl font-semibold leading-relaxed text-[var(--dim)]">
-                  3,333 3D interactive characters. Each with its own unique rarity. One onchain community.
+                  3,333 3D interactive characters, each with its own unique rarity. Drag them, pose them, play with them. One onchain community.
                 </p>
                 <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
                   <a
                     href="#art"
                     className="pixel-btn bg-[var(--accent)] px-4 py-4 text-center font-pixel text-[11px] text-[var(--accent-ink)] sm:px-7"
                   >
-                    EXPLORE ART
+                    EXPLORE 3D
                   </a>
                   <a
                     href="#quest"
@@ -246,7 +245,7 @@ export function App() {
                 </div>
               </div>
 
-              <SkullTapper />
+              <Character3D variant="hero" />
             </section>
           </main>
 
@@ -285,12 +284,24 @@ export function App() {
         {/* Artwork styles */}
         <section id="art" className="scroll-mt-28 pt-6 sm:pt-10" aria-label="Artwork styles">
             <h2 className="font-display text-2xl leading-tight sm:text-4xl">
-              THE COLLECTION
+              3,333 3D CHARACTERS
             </h2>
             <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-              Bandanas in every colour, plus crowns, helmets, mohawks and halos.
-              Common to legendary, every skull has its own look. Pick a favourite
-              and take it into the studio.
+              The collection is 3,333 3D interactive characters coming to
+              Robinhood, each with its own unique rarity. Drag a character to
+              turn it, make it wave, jump, spin or dance, then browse the trait
+              looks below. Bandanas in every colour, plus crowns, helmets,
+              mohawks and halos, common to legendary.
+            </p>
+            <div className="mt-6">
+              <Character3D variant="full" onPick={useStyleInStudio} />
+            </div>
+            <h3 className="font-display mt-12 text-xl leading-tight sm:text-3xl">
+              TRAIT LOOKS
+            </h3>
+            <p className="mt-2 max-w-2xl leading-relaxed text-[var(--dim)]">
+              The looks behind the characters. Filter by rarity tier, pick a
+              favourite and take it into the studio.
             </p>
             <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter artwork by rarity">
               {(["All", "Common", "Rare", "Epic", "Legendary"] as const).map((tier) => (
@@ -324,10 +335,15 @@ export function App() {
         </section>
           </main>
 
-          <ArtStrip />
+          <ArtStrip filter={rarityFilter} />
 
       <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <p className="mt-8 text-sm font-semibold text-[var(--dim)]" role="status">
+          {rarityFilter === "All"
+            ? `Showing all ${ART_STYLES.length} trait looks.`
+            : `Showing ${ART_STYLES.filter((a) => a.rarity === rarityFilter).length} ${rarityFilter} trait looks. The strip above matches this filter.`}
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {ART_STYLES.map((style, i) => ({ style, i }))
             .filter(({ style }) => rarityFilter === "All" || style.rarity === rarityFilter)
             .map(({ style, i }) => (
@@ -424,7 +440,7 @@ export function App() {
 
       {view === "studio" && (
         <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
-          <Studio artIndex={artIndex} setArtIndex={setArtIndex} onCreate={handleCreate} />
+          <Studio artIndex={artIndex} setArtIndex={pickStudioArt} onCreate={handleCreate} />
         {creations.length > 0 && (
           <section className="mt-16" aria-label="Your creations">
             <h2 className="font-display text-2xl leading-tight sm:text-4xl">YOUR CREATIONS</h2>
@@ -472,9 +488,9 @@ export function App() {
             <h2 className="font-display text-2xl leading-tight sm:text-4xl">WHAT IS THIS, EXACTLY</h2>
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <FactCard
-                title="THE ART"
+                title="THE CHARACTERS"
                 color="#f472b6"
-                body="3D interactive characters, each with its own unique rarity, bandanas in every colour, crowns, helmets, halos and wild accessories."
+                body="3,333 3D interactive characters, each with its own unique rarity. Bandanas in every colour, crowns, helmets, halos and wild accessories, from common to legendary. Drag, spin and pose them in the Art view."
               />
               <FactCard
                 title="RUN BY MUSE AI"
@@ -503,7 +519,7 @@ export function App() {
               <div className="mt-6 grid gap-3">
                 <Faq
                   q="When is the mint?"
-                  a="The mint is not live yet and no date has been announced. Follow @MiniaturePixels on X for official updates. In the meantime, explore the art, play Pixel Pop Panic and complete quests to earn your place in the community."
+                  a="The mint is not live yet and no date has been announced. Follow @MiniaturePixels on X for official updates. In the meantime, explore the 3D characters, play Pixel Pop Panic and complete quests to earn your place in the community."
                 />
                 <Faq
                   q="How do I get whitelist?"
@@ -527,11 +543,15 @@ export function App() {
                 />
                 <Faq
                   q="Where can I see the collection?"
-                  a="Right here. Explore the collection art in the Art view, spin the globe in the Globe view and pick a favourite look. The collection is coming soon to Robinhood, and day-to-day life of the project happens on X at @MiniaturePixels."
+                  a="Right here. Meet the 3D characters in the Art view, drag and pose them, spin the globe in the Globe view and pick a favourite look. The collection is coming soon to Robinhood, and day-to-day life of the project happens on X at @MiniaturePixels."
+                />
+                <Faq
+                  q="What does 3D interactive mean?"
+                  a="Every Miniature is a 3D character you can play with, not a flat picture. On this site you can drag preview characters to turn them, zoom in, and make them wave, jump, spin and dance. Each of the 3,333 carries its own unique rarity, so no two characters share the same trait combination or the same rarity."
                 />
                 <Faq
                   q="Do they all wear bandanas?"
-                  a="No. Some wear bandanas in blue, red, pink, green, purple, orange, black, camo, checker, rainbow and gold. Others wear crowns, astronaut helmets, mohawks with horns, halos with wings, caps and headphones instead. Rarity tiers differ from common through rare and epic to legendary, with different visors, eye patches, jackets, chains, capes and props to match."
+                  a="No. Some characters wear bandanas in blue, red, pink, green, purple, orange, black, camo, checker, rainbow and gold. Others wear crowns, astronaut helmets, mohawks with horns, halos with wings, caps and headphones instead. Rarity tiers run from common through rare and epic to legendary, and each character has its own unique rarity within that, with different visors, eye patches, jackets, chains, capes and props to match."
                 />
                 <Faq
                   q="How big is the collection?"
@@ -569,8 +589,8 @@ export function App() {
                 />
                 <LinkRow
                   href="#art"
-                  title="Explore the collection art"
-                  body="Every look in the Art view, common to legendary."
+                  title="Meet the 3D characters"
+                  body="Drag, spin and pose preview characters in the Art view, common to legendary."
                   color="var(--cyan)"
                 />
                 <LinkRow
@@ -595,7 +615,7 @@ export function App() {
    phones so nothing is cut off, one row from small screens up. */
 const NAV_LINKS: { id: ViewId; label: string; color: string }[] = [
   { id: "home", label: "HOME", color: "#a3e635" },
-  { id: "art", label: "ART", color: "#f472b6" },
+  { id: "art", label: "3D ART", color: "#f472b6" },
   { id: "globe", label: "GLOBE", color: "#22d3ee" },
   { id: "game", label: "GAME", color: "#facc15" },
   { id: "quest", label: "QUESTS", color: "#a3e635" },
@@ -605,8 +625,8 @@ const NAV_LINKS: { id: ViewId; label: string; color: string }[] = [
 ];
 
 const HOME_CARDS: { id: ViewId; label: string; line: string; color: string }[] = [
-  { id: "art", label: "ART", line: "The collection, rarity by rarity.", color: "#f472b6" },
-  { id: "globe", label: "GLOBE", line: "Spin the whole crew in 3D.", color: "#22d3ee" },
+  { id: "art", label: "3D ART", line: "3,333 characters. Drag, spin, pose.", color: "#f472b6" },
+  { id: "globe", label: "GLOBE", line: "Spin the whole crew around.", color: "#22d3ee" },
   { id: "game", label: "GAME", line: "Pixel Pop Panic. Twelve levels.", color: "#facc15" },
   { id: "quest", label: "QUESTS", line: "Follow, engage, earn XP.", color: "#a3e635" },
   { id: "whitelist", label: "WHITELIST", line: "Apply with handle and wallet.", color: "#22d3ee" },
@@ -661,11 +681,14 @@ function SiteNav({
   );
 }
 
-function ArtStrip() {
+function ArtStrip({ filter = "All" }: { filter?: "All" | Rarity }) {
+  const shown =
+    filter === "All" ? ART_STYLES : ART_STYLES.filter((style) => style.rarity === filter);
+  const looped = [...shown, ...shown, ...shown, ...shown];
   return (
     <div className="mt-8 overflow-hidden border-y-4 border-black bg-[var(--surface)] py-3" aria-hidden="true">
       <div className="marquee-rev flex w-max gap-3 pr-3">
-        {[...ART_STYLES, ...ART_STYLES].map((style, i) => (
+        {looped.map((style, i) => (
           <span key={`${style.id}-${i}`} className="relative shrink-0">
             <img
               src={style.src}
@@ -689,10 +712,10 @@ function SiteFooter() {
   return (
     <footer className="mt-12 border-t-2 border-[var(--border)] pt-6">
       <p className="font-pixel text-[10px] leading-relaxed text-[var(--dim)]">
-        MINIATURES ■ COMING SOON ■ MINT NOT LIVE YET
+        MINIATURES ■ 3,333 3D CHARACTERS ■ COMING SOON ■ MINT NOT LIVE YET
       </p>
       <p className="mt-3 text-sm text-[var(--dim)]">
-        Run by Muse AI, automated by founder{" "}
+        Run by Muse AI and automated by its founder,{" "}
         <a href={DEV_X_URL} target="_blank" rel="noreferrer" className="font-semibold text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-4">
           @Llord_boomer
         </a>
@@ -839,7 +862,7 @@ function Reveal({ children }: { children: ReactNode }) {
 
 function Ticker() {
   const line =
-    "3,333 3D INTERACTIVE CHARACTERS ■ EACH WITH ITS OWN UNIQUE RARITY ■ BANDANAS, CROWNS AND HALOS ■ PLAY PIXEL POP PANIC ■ EARN YOUR SPOT ■ MAKE MEMES AND GIFS ■ RUN BY MUSE AI ■ ";
+    "3,333 3D CHARACTERS ■ EVERY RARITY UNIQUE ■ DRAG, SPIN AND POSE THEM ■ BANDANAS, CROWNS AND HALOS ■ PLAY PIXEL POP PANIC ■ EARN YOUR SPOT ■ RUN BY MUSE AI ■ ";
   return (
     <div className="overflow-hidden border-b-4 border-black bg-[var(--accent)] py-2" aria-hidden="true">
       <div className="marquee-track flex w-max whitespace-nowrap">
@@ -850,95 +873,35 @@ function Ticker() {
   );
 }
 
-const HERO_VARIANTS = [
-  { src: heroSkull, label: "CREW BLUE", rarity: "Common" as Rarity, alt: "A Miniatures pixel skull in profile wearing a blue bandana, wide cyan visor and patterned jacket, pipe in mouth" },
-  { src: bandanaRed, label: "RED BANDANA", rarity: "Rare" as Rarity, alt: "A Miniatures pixel skull wearing a red paisley bandana, amber visor, gold chain and checker jacket, pipe in mouth" },
-  { src: bandanaCamo, label: "CAMO BANDANA", rarity: "Rare" as Rarity, alt: "A Miniatures skull wearing a camo bandana, lime visor and orange headphones, holding a microphone" },
-  { src: bandanaRainbow, label: "RAINBOW BANDANA", rarity: "Epic" as Rarity, alt: "A Miniatures skull wearing a rainbow bandana and pink visor, flower at the knot, lollipop in mouth" },
-  { src: bandanaGold, label: "GOLD BANDANA", rarity: "Legendary" as Rarity, alt: "A Miniatures skull wearing a gold bandana and crown, cyan visor and diamond star chain, glowing" },
-  { src: traitCrown, label: "CROWN, NO BANDANA", rarity: "Legendary" as Rarity, alt: "A Miniatures skull with no bandana, wearing a gem crown, cyan visor, purple cape and diamond chain" },
-  { src: traitHelmet, label: "HELMET AND EYE PATCH", rarity: "Epic" as Rarity, alt: "A Miniatures skull in a red astronaut helmet with a gold skull eye patch, holding a glowing orb" },
-  { src: traitMohawk, label: "MOHAWK AND HORNS", rarity: "Rare" as Rarity, alt: "A Miniatures skull with a pink mohawk, bone horns and purple star shades, holding a spray can" },
-  { src: traitHalo, label: "HALO AND WINGS", rarity: "Epic" as Rarity, alt: "A Miniatures skull with a golden halo, small wings and round gold glasses, holding a lantern" },
-];
+function PfpPick() {
+  const [pfpStatus, setPfpStatus] = useState("");
+  const [downloading, setDownloading] = useState(false);
 
-function SkullTapper() {
-  const [taps, setTaps] = useState(0);
-  const [wiggling, setWiggling] = useState(false);
-  const [bits, setBits] = useState<FloatBit[]>([]);
-  const idRef = useRef(0);
-
-  function tap() {
-    const next = taps + 1;
-    setTaps(next);
-    setWiggling(true);
-    window.setTimeout(() => setWiggling(false), 400);
-    const id = ++idRef.current;
-    const colors = ["#a3e635", "#22d3ee", "#f472b6", "#facc15"];
-    setBits((prev) => [
-      ...prev.slice(-5),
-      {
-        id,
-        x: 18 + Math.random() * 64,
-        label: next % 10 === 0 ? `x${next}` : "+1",
-        color: colors[id % colors.length] ?? "#a3e635",
-      },
-    ]);
-    window.setTimeout(() => setBits((prev) => prev.filter((b) => b.id !== id)), 950);
+  async function downloadPfp() {
+    if (downloading) return;
+    setDownloading(true);
+    setPfpStatus("");
+    try {
+      const response = await fetch(pfpGoldLegend);
+      if (!response.ok) throw new Error("download failed");
+      const blob = await response.blob();
+      if (!blob.type.startsWith("image/")) throw new Error("download failed");
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "miniatures-gold-legend-pfp.png";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setPfpStatus("PFP saved. Run it loud.");
+    } catch {
+      setPfpStatus("Download hiccup. Long-press or right-click the round picture to save it instead.");
+    } finally {
+      setDownloading(false);
+    }
   }
 
-  const phrase = taps === 0 ? "Go on, tap the skull. Every 10 taps the look changes, bandana or not." : TAP_PHRASES[(taps - 1) % TAP_PHRASES.length];
-  const variant = HERO_VARIANTS[Math.floor(taps / 10) % HERO_VARIANTS.length] ?? HERO_VARIANTS[0]!;
-
-  return (
-    <div className="relative mx-auto w-full max-w-[320px] sm:max-w-md lg:max-w-none">
-      <div
-        className="pixel-frame scanlines relative overflow-hidden bg-black"
-        style={{ ["--frame" as string]: RARITY_META[variant.rarity].color, boxShadow: RARITY_META[variant.rarity].glow === "none" ? undefined : RARITY_META[variant.rarity].glow }}
-      >
-        <button
-          type="button"
-          onClick={tap}
-          aria-label="Tap the miniature skull"
-          className="block w-full cursor-pointer"
-        >
-          <img
-            key={variant.label}
-            src={variant.src}
-            alt={variant.alt}
-            className={`pop-in aspect-square w-full object-cover ${wiggling ? "wiggle" : "bob"}`}
-            draggable={false}
-          />
-        </button>
-        {bits.map((bit) => (
-          <span
-            key={bit.id}
-            aria-hidden="true"
-            className="float-up font-pixel pointer-events-none absolute top-[38%] text-sm"
-            style={{ left: `${bit.x}%`, color: bit.color }}
-          >
-            {bit.label}
-          </span>
-        ))}
-        <span
-          className="font-pixel absolute left-3 top-3 px-2 py-1 text-[9px]"
-          style={{ background: RARITY_META[variant.rarity].color, color: RARITY_META[variant.rarity].ink }}
-        >
-          {variant.rarity.toUpperCase()} · {variant.label}
-        </span>
-        <span className="font-pixel absolute right-3 top-3 bg-black/80 px-2 py-1 text-[9px] text-[var(--cyan)]">
-          TAPS {taps}
-        </span>
-      </div>
-      <p className="mt-4 text-center text-sm text-[var(--dim)]" role="status">
-        {phrase}
-        {taps >= 25 ? ". Certified skull tapper." : taps >= 10 ? ". The crew notices you." : ""}
-      </p>
-    </div>
-  );
-}
-
-function PfpPick() {
   return (
     <section className="mt-14" aria-label="The face of the crew">
       <div
@@ -969,13 +932,14 @@ function PfpPick() {
             full size and at tiny timeline size. Grab it and run it as your own.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              href={pfpGoldLegend}
-              download="miniatures-gold-legend-pfp.png"
-              className="pixel-btn bg-[#facc15] px-5 py-3 font-pixel text-[11px] text-[#3a2a02]"
+            <button
+              type="button"
+              onClick={() => void downloadPfp()}
+              disabled={downloading}
+              className="pixel-btn bg-[#facc15] px-5 py-3 font-pixel text-[11px] text-[#3a2a02] disabled:opacity-60"
             >
-              DOWNLOAD THE PFP
-            </a>
+              {downloading ? "SAVING PFP" : "DOWNLOAD THE PFP"}
+            </button>
             <a
               href={X_URL}
               target="_blank"
@@ -989,6 +953,11 @@ function PfpPick() {
             1024 by 1024 PNG, cropped safe for the round profile frame so the crown
             and bandana knot stay in shot.
           </p>
+          {pfpStatus && (
+            <p className="mt-2 text-sm font-semibold text-[var(--accent)]" role="status">
+              {pfpStatus}
+            </p>
+          )}
         </div>
       </div>
     </section>

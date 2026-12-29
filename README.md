@@ -18,7 +18,13 @@ presence and community activity. Coming soon: the mint is not live yet and no da
 
 ## What is on the site
 
-- Artwork gallery: sixteen looks across eight art styles, graded Common,
+Navigation views: Home, 3D Art, Globe, Game, Quests, Whitelist, Studio, FAQ.
+
+- 3D interactive characters: eight preview characters built in three.js
+  (`client/src/character3d.tsx`) that you can drag to rotate, zoom, and make
+  wave, jump, spin and dance. Each preview shows its traits and its own
+  unique rarity, standing in for the 3,333 character collection.
+- Trait looks gallery: sixteen looks across eight art styles, graded Common,
   Rare, Epic and Legendary, with trait lists and a rarity filter.
 - Rotating art globe: the artwork compiled onto a spinning sphere you can
   drag, pause and tap to enlarge.
@@ -51,6 +57,8 @@ presence and community activity. Coming soon: the mint is not live yet and no da
 
 - React 19 and TypeScript client in `client/`, built with Vite
   (`vite.config.ts`, root `index.html` entry)
+- three.js for the interactive 3D character stage in
+  `client/src/character3d.tsx`
 - Tailwind CSS v4 via the Vite plugin, theme tokens in
   `client/src/theme.css`
 - Backend: Cloudflare Pages Functions in `functions/api/` backed by a D1

@@ -60,7 +60,7 @@ export const TASKS: Task[] = [
   {
     id: "like-pinned",
     title: "Like the pinned post",
-    body: "Open the project profile, find the pinned post at the top and give it a like.",
+    body: "No pinned campaign post is live yet, so this link opens the project profile. When the pinned post lands at the top of the profile, give it a like.",
     xp: 50,
     actionLabel: "OPEN THE PROFILE",
     href: X_URL,
@@ -70,7 +70,7 @@ export const TASKS: Task[] = [
   {
     id: "repost-pinned",
     title: "Repost the pinned post",
-    body: "Put the tiny skulls in front of your people. One repost carries the culture further than you think.",
+    body: "This link opens the project profile, where the pinned post will sit once campaign posting resumes. Repost it and put the 3,333 characters in front of your people.",
     xp: 75,
     actionLabel: "OPEN THE PROFILE",
     href: X_URL,
@@ -89,8 +89,8 @@ export const TASKS: Task[] = [
   },
   {
     id: "quote-tweet",
-    title: "Quote tweet the pinned post",
-    body: "Quote the pinned or campaign post with your own take on the art, then submit the link to your quote post below. A human reviews it, and the 125 XP lands once approved.",
+    title: "Quote tweet the campaign post",
+    body: "This link opens the project profile. Quote the pinned or campaign post there with your own take on the 3D characters, then submit the link to your quote post below. A human reviews it, and the 125 XP lands once approved.",
     xp: 125,
     actionLabel: "OPEN THE PROFILE",
     href: X_URL,
@@ -110,10 +110,10 @@ export const TASKS: Task[] = [
   },
   {
     id: "explore-art",
-    title: "Explore the collection art",
-    body: "Explore the collection art in the Art view, pick a favourite look and bring your take back to the replies.",
+    title: "Meet the 3D characters",
+    body: "Open the Art view, drag a 3D character around, make it wave or dance, pick a favourite look and bring your take back to the replies.",
     xp: 100,
-    actionLabel: "EXPLORE ART",
+    actionLabel: "EXPLORE 3D",
     anchor: "#art",
     color: "var(--accent)",
     verify: "SELF-ATTESTED · ON THIS SITE",
@@ -502,7 +502,7 @@ export function Quest({
                         {quoteApproved
                           ? "APPROVED. 125 XP earned."
                           : quoteRejected
-                            ? "Not approved. Quote the pinned post with your own take and submit the new link."
+                            ? "Not approved. Quote the campaign post with your own take and submit the new link."
                             : "PENDING REVIEW. Your link is in, XP lands after approval."}{" "}
                         <a
                           href={quoteSubmission.url}

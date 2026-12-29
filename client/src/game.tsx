@@ -1116,7 +1116,18 @@ export function PixelPopPanic() {
             ),
           );
 
-  const mapOrder = [8, 9, 10, 11, 7, 6, 5, 4, 0, 1, 2, 3];
+  // Levels stay in numeric DOM order so keyboard and screen reader users
+  // travel 1 to 12. Grid placement below draws the snake path visually:
+  // 1-4 along the bottom, 5-8 back across the middle, 9-12 on top.
+  const mapOrder = LEVELS.map((_, index) => index);
+  const mapPlacement = (index: number) => {
+    const rowFromBottom = Math.floor(index / 4);
+    const within = index % 4;
+    return {
+      gridRow: 3 - rowFromBottom,
+      gridColumn: rowFromBottom % 2 === 0 ? within + 1 : 4 - within,
+    };
+  };
   const detailLevel = LEVELS[selectedLevel] ?? FALLBACK_LEVEL;
   const detailLocked = selectedLevel + 1 > progress.unlocked;
 
@@ -1212,7 +1223,11 @@ export function PixelPopPanic() {
                 const isCurrent = index + 1 === progress.unlocked && stars === 0;
                 const isSelected = selectedLevel === index;
                 return (
-                  <span key={index} className="relative z-10 mx-auto block w-[68px] sm:w-[80px]">
+                  <span
+                    key={index}
+                    className="relative z-10 mx-auto block w-[68px] sm:w-[80px]"
+                    style={mapPlacement(index)}
+                  >
                   <button
                     type="button"
                     role="listitem"
@@ -1221,7 +1236,7 @@ export function PixelPopPanic() {
                       playSound("select");
                       setSelectedLevel(index);
                     }}
-                    aria-label={`Level ${index + 1}, ${config.name}${config.difficulty ? `, ${DIFFICULTY_META[config.difficulty].label.toLowerCase()} level` : ""}${locked ? ", locked" : `, ${stars} stars`}`}
+                    aria-label={`Level ${index + 1} of ${LEVELS.length}, ${config.name}${config.difficulty ? `, ${DIFFICULTY_META[config.difficulty].label.toLowerCase()} level` : ""}${locked ? ", locked, clear the level before it" : `, unlocked, ${stars} of 3 stars`}`}
                     aria-pressed={isSelected}
                     className={`flex h-[76px] w-[68px] flex-col items-center justify-center rounded-full border-4 sm:h-[88px] sm:w-[80px] ${
                       isCurrent ? "game-node-current" : ""
@@ -1334,7 +1349,7 @@ export function PixelPopPanic() {
                 FOLLOW @LLORD_BOOMER
               </a>
               <a href="#art" className="pixel-btn bg-[var(--cyan)] px-4 py-3 text-center font-pixel text-[10px] text-[#062a33]">
-                EXPLORE ART
+                EXPLORE 3D
               </a>
             </div>
           </div>

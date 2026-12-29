@@ -148,7 +148,7 @@ export const ART_STYLES: ArtStyle[] = [
     id: "sunset-pixel",
     name: "Sunset Pixel",
     src: heroSkull,
-    blurb: "The pixel skull at golden hour. Orange bandana, pink visor, same pipe, new mood.",
+    blurb: "The crew look at golden hour. Orange bandana, pink visor, same pipe, new mood.",
     color: "#fb923c",
     filter: "hue-rotate(165deg) saturate(1.2)",
     rarity: "Rare",
@@ -533,7 +533,7 @@ export const WRITE_UPS: Record<WriteUpCategory, WriteUp[]> = {
     { top: "RED BANDANA", bottom: "RARE ENERGY" },
     { top: "GOLD BANDANA", bottom: "LEGENDARY TINY" },
     { top: "HALO ON", bottom: "WORRIES OFF" },
-    { top: "3,333 3D CHARACTERS", bottom: "EACH WITH ITS OWN UNIQUE RARITY" },
+    { top: "3,333 3D CHARACTERS", bottom: "EVERY RARITY UNIQUE" },
     { top: "CHUNKY PIXELS", bottom: "HIGH ATTITUDE" },
     { top: "THE JACKET ALONE", bottom: "CLEARS YOUR WHOLE FEED" },
     { top: "A NEW WORLD OF ART", bottom: "COMING TO ROBINHOOD" },
@@ -789,7 +789,9 @@ export function Studio({ artIndex, setArtIndex, onCreate }: StudioProps) {
       </div>
 
       <div className="mt-5">
-        <p className="text-sm font-semibold">Pick your skull style</p>
+        <p className="text-sm font-semibold">
+          Pick your look <span className="font-normal text-[var(--dim)]">(now: {art.name}, {art.rarity})</span>
+        </p>
         <div className="no-scrollbar -mx-4 mt-2 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
           {ART_STYLES.map((style, i) => (
             <button
@@ -798,6 +800,11 @@ export function Studio({ artIndex, setArtIndex, onCreate }: StudioProps) {
               onClick={() => setArtIndex(i)}
               aria-pressed={artIndex === i}
               aria-label={`Use ${style.name} style, ${style.rarity}, ${style.bandana}`}
+              ref={(el) => {
+                if (el && artIndex === i) {
+                  el.scrollIntoView({ block: "nearest", inline: "center" });
+                }
+              }}
               className="w-20 shrink-0 text-center"
             >
               <img

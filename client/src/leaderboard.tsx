@@ -13,10 +13,14 @@ export function Leaderboard() {
   const [scope, setScope] = useState<LeaderboardScope>("all");
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "offline" | "error">("loading");
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(async (nextScope: LeaderboardScope) => {
-    setState("loading");
+    // First load shows skeleton rows. Later refreshes keep the current
+    // scores on screen instead of blanking the board.
+    setRefreshing(true);
+    setState((prev) => (prev === "ready" ? prev : "loading"));
     try {
       const result = await fetchLeaderboard(nextScope);
       setEntries(result.entries);
@@ -27,8 +31,10 @@ export function Leaderboard() {
         setState("offline");
       } else {
         setError(err instanceof Error ? err.message : "Could not load the leaderboard.");
-        setState("error");
+        setState((prev) => (prev === "ready" ? prev : "error"));
       }
+    } finally {
+      setRefreshing(false);
     }
   }, []);
 
@@ -52,7 +58,7 @@ export function Leaderboard() {
           <h3 className="font-display text-2xl leading-tight sm:text-4xl">LEADERBOARD</h3>
           <p className="mt-2 max-w-2xl leading-relaxed text-[var(--dim)]">
             Real scores from real runs. Beat a level, drop your handle on the
-            win screen, and take your place among the tiny legends.
+            win screen, and take your place among the legends.
           </p>
         </div>
         <div className="flex gap-2" role="group" aria-label="Leaderboard period">
@@ -84,10 +90,11 @@ export function Leaderboard() {
           <button
             type="button"
             onClick={() => void load(scope)}
+            disabled={refreshing}
             aria-label="Refresh leaderboard"
-            className="pixel-btn border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-pixel text-[10px] text-[var(--text)]"
+            className="pixel-btn border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-pixel text-[10px] text-[var(--text)] disabled:opacity-60"
           >
-            REFRESH
+            {refreshing ? "LOADING" : "REFRESH"}
           </button>
         </div>
       </div>
@@ -95,11 +102,23 @@ export function Leaderboard() {
       <div
         className="mt-6 bg-[var(--surface)] p-4 sm:p-6"
         style={{ boxShadow: "inset 0 6px 0 0 #facc15" }}
+        aria-busy={state === "loading" || refreshing}
       >
         {state === "loading" && (
-          <p className="py-6 text-center font-semibold text-[var(--dim)]" role="status">
-            Counting skulls...
-          </p>
+          <div role="status" aria-label="Loading leaderboard scores">
+            <p className="text-center font-semibold text-[var(--dim)]">
+              Loading scores...
+            </p>
+            <div className="mt-4 grid gap-2" aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((row) => (
+                <div key={row} className="flex h-[60px] items-center gap-3 bg-black/40 px-4">
+                  <span className="h-5 w-8 animate-pulse bg-[var(--border)]" />
+                  <span className="h-4 flex-1 animate-pulse bg-[var(--border)]" />
+                  <span className="h-5 w-14 animate-pulse bg-[var(--border)]" />
+                </div>
+              ))}
+            </div>
+          </div>
         )}
 
         {(state === "offline" || state === "error") && (
@@ -125,7 +144,7 @@ export function Leaderboard() {
             </p>
             <p className="mx-auto mt-3 max-w-md leading-relaxed text-[var(--dim)]">
               The board is empty and the crown is unclaimed. Clear a level above and
-              be the first skull on it.
+              be the first character on it.
             </p>
             <a
               href="#game-board"

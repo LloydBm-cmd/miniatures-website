@@ -126,17 +126,22 @@ function HumanChallengeWidget({
     proofRef.current(null);
     void (async () => {
       try {
-        const loaded = await loadConfig();
+        // Fetch config and a challenge in parallel: one round trip of
+        // waiting, so the question is on screen almost instantly.
+        const [loaded, next] = await Promise.all([
+          loadConfig(),
+          loadSharedChallenge(refreshKey > 0 || attempt > 0).catch(() => null),
+        ]);
         if (cancelled) return;
         setConfig(loaded);
         if (loaded.mode === "challenge") {
-          const next = await loadSharedChallenge(refreshKey > 0 || attempt > 0);
-          if (!cancelled) setChallenge(next);
+          if (next) setChallenge(next);
+          else throw new Error("challenge unavailable");
         }
       } catch {
         if (!cancelled) {
           setLoadError(
-            "The human check could not load. The backend may still be warming up.",
+            "The check could not load just now. Browsing still works, and submissions will offer the check again.",
           );
         }
       }
@@ -219,7 +224,7 @@ function HumanChallengeWidget({
             onClick={() => setAttempt((a) => a + 1)}
             className="pixel-btn mt-2 bg-[var(--cyan)] px-3 py-2 font-pixel text-[9px] text-[#062a33]"
           >
-            RETRY HUMAN CHECK
+            TRY THE CHECK AGAIN
           </button>
         </div>
       ) : config?.mode === "turnstile" ? (
@@ -230,7 +235,7 @@ function HumanChallengeWidget({
             htmlFor={`${idPrefix}-human-answer`}
             className="text-sm font-semibold"
           >
-            {challenge ? challenge.question : "Loading question..."}
+            {challenge ? challenge.question : "One second..."}
           </label>
           <input
             id={`${idPrefix}-human-answer`}
@@ -340,16 +345,10 @@ export function HumanGate() {
 
   useEffect(() => {
     const sync = () => {
-      if (loadHumanPass()) {
-        try {
-          window.sessionStorage.removeItem(GATE_DISMISSED_KEY);
-        } catch {
-          /* storage unavailable */
-        }
-        setOpen(false);
-      } else if (!gateDismissed()) {
-        setOpen(true);
-      }
+      // A live pass closes the panel. An expired pass never reopens it on
+      // its own: browsing is never interrupted, and the next submission
+      // form offers the check again.
+      if (loadHumanPass()) setOpen(false);
     };
     const reopen = () => {
       try {
@@ -362,11 +361,9 @@ export function HumanGate() {
     };
     window.addEventListener(HUMAN_EVENT, sync);
     window.addEventListener(OPEN_HUMAN_GATE_EVENT, reopen);
-    const timer = window.setInterval(sync, 15000);
     return () => {
       window.removeEventListener(HUMAN_EVENT, sync);
       window.removeEventListener(OPEN_HUMAN_GATE_EVENT, reopen);
-      window.clearInterval(timer);
     };
   }, []);
 
@@ -402,29 +399,28 @@ export function HumanGate() {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-safe">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-safe">
       <section
-        aria-label="Human verification"
-        className="pop-in relative mx-auto mb-3 w-full max-w-xl border-2 border-[var(--accent)] bg-[var(--surface)] p-4 shadow-[0_-6px_0_0_rgba(0,0,0,0.85)] sm:p-5"
+        aria-label="Human verification. Optional for browsing, needed before submitting."
+        className="pop-in pointer-events-auto relative mx-auto mb-2 w-full max-w-md border-2 border-[var(--accent)] bg-[var(--surface)] p-3 shadow-[0_-6px_0_0_rgba(0,0,0,0.85)] sm:mb-3 sm:max-w-xl sm:p-5"
       >
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Dismiss human check for now"
-          className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center font-pixel text-xs text-[var(--dim)]"
+          aria-label="Close human check panel"
+          className="absolute right-1.5 top-1.5 flex h-10 w-10 items-center justify-center font-pixel text-sm text-[var(--dim)]"
         >
           ✕
         </button>
         <p className="font-pixel text-[9px] leading-relaxed text-[var(--accent)]">
-          HUMAN CHECK <span aria-hidden="true" className="blink">▮</span>
+          HUMAN CHECK · OPTIONAL TO BROWSE <span aria-hidden="true" className="blink">▮</span>
         </p>
-        <h2 className="font-display mt-2 pr-8 text-xl leading-tight sm:text-2xl">
+        <h2 className="font-display mt-1 pr-10 text-base leading-tight sm:mt-1.5 sm:text-2xl">
           QUICK HUMAN CHECK
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
-          Pass once and every submission is covered for 15 minutes: quest
-          sync, quote links, leaderboard scores and whitelist applications.
-          Browsing the art needs no check.
+        <p className="mt-1 hidden text-[13px] leading-relaxed text-[var(--dim)] sm:mt-1.5 sm:block sm:text-sm">
+          Pass once and submissions are covered for 15 minutes. Looking
+          around needs no check at all.
         </p>
         <form
           className="mt-3"
@@ -443,20 +439,21 @@ export function HumanGate() {
               {message}
             </p>
           )}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <button
               type="submit"
               disabled={!proof || verifying}
-              className="pixel-btn bg-[var(--accent)] px-5 py-3 font-pixel text-[10px] text-[var(--accent-ink)] disabled:opacity-50"
+              className="pixel-btn bg-[var(--accent)] px-4 py-3 font-pixel text-[10px] text-[var(--accent-ink)] disabled:opacity-50 sm:px-5"
             >
-              {verifying ? "CHECKING" : "VERIFY"}
+              {verifying ? "CHECKING" : "VERIFY ME"}
             </button>
             <button
               type="button"
               onClick={dismiss}
-              className="pixel-btn border-2 border-[var(--border)] px-5 py-3 font-pixel text-[10px] text-[var(--text)]"
+              aria-label="Dismiss human check and browse first"
+              className="pixel-btn border-2 border-[var(--text)] px-4 py-3 font-pixel text-[10px] text-[var(--text)] sm:px-5"
             >
-              BROWSE FIRST
+              DISMISS · BROWSE
             </button>
           </div>
         </form>

@@ -45,7 +45,7 @@ const STEPS = [
   {
     title: "1. EARN QUEST XP",
     color: "var(--accent)",
-    body: "Run the follow and engage quest in the Quests view. Follow the project and the founder, stir the replies, quote the pinned post and submit the link, make something in the studio. Sync your handle so your XP counts on the backend.",
+    body: "Run the follow and engage quest in the Quests view. Follow the project and the founder, stir the replies, quote the campaign post on the profile and submit the link, make something in the studio. Sync your handle so your XP counts on the backend.",
     href: "#quest",
     label: "OPEN THE QUEST",
   },
@@ -141,7 +141,7 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
 
   const shareUrl = useMemo(() => {
     const text =
-      "I just applied for the Miniatures whitelist. 3D interactive characters, each with its own unique rarity, quest XP stacked, Pixel Pop Panic scores on the board. Earn your spot @MiniaturePixels";
+      "I just applied for the Miniatures whitelist. 3,333 3D characters, quest XP stacked, Pixel Pop Panic scores on the board. Earn your spot @MiniaturePixels";
     return `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
   }, []);
 
@@ -360,10 +360,20 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
                 style={{ left: `calc(${suggestedPct}% - 2px)` }}
               />
             </div>
+            <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-[var(--dim)]" aria-hidden="true">
+              <span>0 XP</span>
+              <span className="text-white">{WL_SUGGESTED_XP} XP suggested</span>
+              <span>{totalXp} XP max</span>
+            </div>
             <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-              White marker is the {WL_SUGGESTED_XP} XP suggested bar. Below it you can
-              still apply, your case just gets stronger as XP and score climb. Sync
-              your quest handle in the Quests view so backend XP counts too.
+              How to read this meter: the fill is your quest XP, the higher of
+              what this device has recorded and what the backend holds for your
+              handle. The white marker is the {WL_SUGGESTED_XP} XP suggested
+              bar, not a lock. Below it you can still apply, your case just
+              gets stronger as XP climbs. Your best Pixel Pop Panic score is
+              counted separately in selection and does not move this meter.
+              Sync your quest handle in the Quests view so backend XP counts
+              too.
             </p>
           </div>
 
