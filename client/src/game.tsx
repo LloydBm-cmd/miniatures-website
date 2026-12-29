@@ -22,7 +22,7 @@ const COLS = 8;
 const ROWS = 8;
 const PROGRESS_KEY = "miniatures-skull-crush-progress-v1";
 const SOUND_KEY = "miniatures-pixel-pop-sound-v1";
-const X_URL = "https://x.com/MiniaturePixels";
+const X_URL = "https://x.com/MiniaturesRh";
 const DEV_X_URL = "https://x.com/Llord_boomer";
 
 type TileType = { name: string; src: string; color: string; points: number; tag: string };
@@ -1085,7 +1085,7 @@ export function PixelPopPanic() {
 
   const shareText = `I scored ${score.toLocaleString()} on level ${levelIndex + 1} of Pixel Pop Panic, the tiny skull match game${
     phase === "won" ? `, with ${earnedStars} star${earnedStars === 1 ? "" : "s"}` : ""
-  }. Think you can beat it? @MiniaturePixels`;
+  }. Think you can beat it? @MiniaturesRh`;
   const shareUrl = `https://x.com/intent/post?text=${encodeURIComponent(shareText)}`;
 
   async function copyScore() {

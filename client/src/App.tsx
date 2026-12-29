@@ -13,7 +13,7 @@ import { Whitelist } from "./whitelist";
 import { HumanGate } from "./human-check";
 import { LivingReveal, ShadowGrid, TeaserStage, TraitVariety } from "./teaser";
 
-const X_URL = "https://x.com/MiniaturePixels";
+const X_URL = "https://x.com/MiniaturesRh";
 const DEV_X_URL = "https://x.com/Llord_boomer";
 const CONTACT_EMAIL = "miniaturepixels0@gmail.com";
 const QUEST_KEY = "miniatures-quest-v1";
@@ -298,7 +298,7 @@ export function App() {
                   <h3 className="font-pixel text-[11px] leading-relaxed text-[var(--accent)]">MAKE SOMETHING ANYWAY</h3>
                   <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">
                     Shadows make great memes. Take one into the Studio, add
-                    your words, post it and tag @MiniaturePixels.
+                    your words, post it and tag @MiniaturesRh.
                   </p>
                   <a href="#studio" className="pixel-btn mt-4 inline-block bg-[var(--accent)] px-4 py-3 font-pixel text-[10px] text-[var(--accent-ink)]">
                     OPEN THE STUDIO
@@ -361,7 +361,7 @@ export function App() {
             <h2 className="font-display text-2xl leading-tight sm:text-4xl">YOUR CREATIONS</h2>
             <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
               Everything you made this visit, in one wall. Save them again or post them
-              and tag @MiniaturePixels so the crew can find you.
+              and tag @MiniaturesRh so the crew can find you.
             </p>
             <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {creations.map((creation) => (
@@ -434,7 +434,7 @@ export function App() {
               <div className="mt-6 grid gap-3">
                 <Faq
                   q="When is the mint?"
-                  a="The mint is not live yet and no date has been announced. Follow @MiniaturePixels on X for official updates. In the meantime, meet the shadows, play Pixel Pop Panic and complete quests to earn your place in the community."
+                  a="The mint is not live yet and no date has been announced. Follow @MiniaturesRh on X for official updates. In the meantime, meet the shadows, play Pixel Pop Panic and complete quests to earn your place in the community."
                 />
                 <Faq
                   q="How do I get whitelist?"
@@ -442,7 +442,7 @@ export function App() {
                 />
                 <Faq
                   q="What is the whitelist campaign?"
-                  a="The pre-mint push: earn XP in the Quests view, put scores on the leaderboard, get loud on X, then apply in the Whitelist view. Spots go out in batches, announced by @MiniaturePixels."
+                  a="The pre-mint push: earn XP in the Quests view, put scores on the leaderboard, get loud on X, then apply in the Whitelist view. Spots go out in batches, announced by @MiniaturesRh."
                 />
                               <Faq
                 q="How are quest tasks verified?"
@@ -454,11 +454,11 @@ export function App() {
                 />
                 <Faq
                   q="What is Pixel Pop Panic?"
-                  a="Our level-based match game, in the Game view on this site. Twelve levels on a map, each with its own goal, move limit and star rating, with HARD and SUPER HARD levels marked for the boards that bite. Match four for striped blasters, five for a rainbow bomb, clear slime, collect crew members and spend boosters when stuck. Progress saves on your device, winning scores can be submitted to the global leaderboard under your handle, and quest XP syncs to the backend with the same handle. Share your score on X and tag @MiniaturePixels."
+                  a="Our level-based match game, in the Game view on this site. Twelve levels on a map, each with its own goal, move limit and star rating, with HARD and SUPER HARD levels marked for the boards that bite. Match four for striped blasters, five for a rainbow bomb, clear slime, collect crew members and spend boosters when stuck. Progress saves on your device, winning scores can be submitted to the global leaderboard under your handle, and quest XP syncs to the backend with the same handle. Share your score on X and tag @MiniaturesRh."
                 />
                 <Faq
                   q="Where can I see the collection?"
-                  a="Not in full, not yet, and that is deliberate. The Art view shows seven shadows with one partial glimpse each, and the Globe view spins silhouettes. The full characters, traits and rarity reveal after mint out, when holders see what they got. Day-to-day life of the project happens on X at @MiniaturePixels."
+                  a="Not in full, not yet, and that is deliberate. The Art view shows seven shadows with one partial glimpse each, and the Globe view spins silhouettes. The full characters, traits and rarity reveal after mint out, when holders see what they got. Day-to-day life of the project happens on X at @MiniaturesRh."
                 />
                 <Faq
                   q="When is the reveal?"
@@ -486,7 +486,7 @@ export function App() {
                 />
                 <Faq
                   q="Can I post the memes and GIFs I make here?"
-                  a="Please do. Shuffle a funny write-up or type your own words in the Studio, save the meme or GIF with the words baked in, post it, and tag @MiniaturePixels. The best ones get love from the crew in the replies."
+                  a="Please do. Shuffle a funny write-up or type your own words in the Studio, save the meme or GIF with the words baked in, post it, and tag @MiniaturesRh. The best ones get love from the crew in the replies."
                 />
                 <Faq
                   q="I need to reach a human. How?"
@@ -500,7 +500,7 @@ export function App() {
               <div className="mt-6 grid gap-3">
                 <LinkRow
                   href={X_URL}
-                  title="@MiniaturePixels on X"
+                  title="@MiniaturesRh on X"
                   body="Shadows, glimpses, replies and campaign updates from the crew."
                   color="var(--accent)"
                 />
@@ -645,7 +645,7 @@ function GameTalk() {
     {
       title: "SOUND ON, SCORE OUT",
       color: "#f472b6",
-      body: "Retro arcade sound with a clear toggle. Beat a level, share your score on X and tag @MiniaturePixels.",
+      body: "Retro arcade sound with a clear toggle. Beat a level, share your score on X and tag @MiniaturesRh.",
     },
   ];
   return (

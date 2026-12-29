@@ -17,7 +17,7 @@ import { HumanCheck } from "./human-check";
 
 export type QuestState = Record<string, boolean>;
 
-const X_URL = "https://x.com/MiniaturePixels";
+const X_URL = "https://x.com/MiniaturesRh";
 const DEV_X_URL = "https://x.com/Llord_boomer";
 
 type Task = {
@@ -39,7 +39,7 @@ type Task = {
 export const TASKS: Task[] = [
   {
     id: "follow-project",
-    title: "Follow @MiniaturePixels",
+    title: "Follow @MiniaturesRh",
     body: "The project account. Shadows, glimpses and replies from the crew while the full characters stay hidden.",
     xp: 100,
     actionLabel: "FOLLOW THE PROJECT",
@@ -101,7 +101,7 @@ export const TASKS: Task[] = [
   {
     id: "create",
     title: "Create something in the studio",
-    body: "Make a meme, a GIF or a caption in the Studio view, save it, and post it. Tag @MiniaturePixels so the crew sees it.",
+    body: "Make a meme, a GIF or a caption in the Studio view, save it, and post it. Tag @MiniaturesRh so the crew sees it.",
     xp: 150,
     actionLabel: "OPEN THE STUDIO",
     anchor: "#studio",

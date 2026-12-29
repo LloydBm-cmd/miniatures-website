@@ -770,7 +770,7 @@ function MemeMaker({
       const url = URL.createObjectURL(blob);
       downloadUrl(url, `miniatures-meme-${art.id}.png`);
       onCreate({ id: Date.now(), kind: "Meme", url, label });
-      setNotice("Meme saved with your write-up on it. Post it and tag @MiniaturePixels.");
+      setNotice("Meme saved with your write-up on it. Post it and tag @MiniaturesRh.");
     }, "image/png");
   }
 

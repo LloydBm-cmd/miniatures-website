@@ -34,7 +34,7 @@ const STATUS_BODY: Record<WhitelistStatusValue, string> = {
   pending:
     "Your application is in. Keep stacking quest XP, leaderboard score and community noise while selection runs. Every bit counts.",
   approved:
-    "You are on the whitelist. Watch @MiniaturePixels for what comes next and keep your wallet ready.",
+    "You are on the whitelist. Watch @MiniaturesRh for what comes next and keep your wallet ready.",
   waitlisted:
     "You are on the waitlist for a spot. Keep earning XP and climbing the board. If a spot opens, the loudest skulls move first.",
   rejected:
@@ -141,7 +141,7 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
 
   const shareUrl = useMemo(() => {
     const text =
-      "I just applied for the Miniatures whitelist. 3,333 3D interactive characters hiding in shadow, reveal after mint out. Quest XP stacked, Pixel Pop Panic scores on the board. Earn your spot @MiniaturePixels";
+      "I just applied for the Miniatures whitelist. 3,333 3D interactive characters hiding in shadow, reveal after mint out. Quest XP stacked, Pixel Pop Panic scores on the board. Earn your spot @MiniaturesRh";
     return `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
   }, []);
 

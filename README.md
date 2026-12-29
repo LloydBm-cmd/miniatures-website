@@ -24,7 +24,7 @@ verified, not guaranteed yet.
 ## Links
 
 - Website: https://miniatures-website.pages.dev
-- X: https://x.com/MiniaturePixels
+- X: https://x.com/MiniaturesRh
 - Contact: message @Llord_boomer on X or email miniaturepixels0@gmail.com
 
 A new world of art coming to Robinhood. The whitelist quest is open: spots
