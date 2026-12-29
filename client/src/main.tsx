@@ -3,9 +3,10 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./theme.css";
 
-// Standalone entry for the Vercel build. The site has no server actions and
-// makes no network requests of its own, so no query client is needed; quest
-// progress, game progress and studio creations live in localStorage.
+// Standalone entry for the Cloudflare Pages build. No query client is
+// needed: the leaderboard and quest backend is plain fetch to /api
+// (Pages Functions + D1, see functions/api/), and everything else lives
+// in localStorage.
 const rootEl = document.getElementById("root");
 if (!rootEl) {
   throw new Error("missing root element");

@@ -59,7 +59,7 @@ const STEPS = [
   {
     title: "3. DROP YOUR WALLET",
     color: GOLD,
-    body: "Apply with your X handle and wallet address. Selection weighs quest XP, leaderboard presence and community activity. Spots are limited and nothing is guaranteed, so earn it loud.",
+    body: "Apply with your X handle and wallet address. Selection weighs quest XP, leaderboard presence and community activity. No fixed number of spots has been announced and nothing is guaranteed, so earn it loud.",
     href: "#whitelist-apply",
     label: "APPLY BELOW",
   },
@@ -141,7 +141,7 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
 
   const shareUrl = useMemo(() => {
     const text =
-      "I just applied for the Miniatures whitelist. 3,333 3D characters, quest XP stacked, Pixel Pop Panic scores on the board. Earn your spot @MiniaturePixels";
+      "I just applied for the Miniatures whitelist. 3,333 3D interactive characters hiding in shadow, reveal after mint out. Quest XP stacked, Pixel Pop Panic scores on the board. Earn your spot @MiniaturePixels";
     return `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
   }, []);
 
@@ -272,8 +272,10 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
             EARN YOUR WHITELIST SPOT
           </h2>
           <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-            Spots are earned, not asked for. Bring your quest XP, your best
-            Pixel Pop Panic score and your loudest replies.
+            Spots are earned, not asked for. No fixed number of spots has
+            been announced. Bring your quest XP, your best Pixel Pop Panic
+            score and your loudest replies. The quest holds {totalXp} XP in
+            total, with {WL_SUGGESTED_XP} XP as the suggested bar.
           </p>
         </div>
         <div
@@ -578,8 +580,9 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
               </li>
             </ul>
             <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">
-              Limited spots, no guaranteed allocation, one per wallet. Bots and
-              duplicate wallets get skipped. The loudest real skulls win.
+              No fixed spot count has been announced, allocation is not
+              guaranteed, and it is one per wallet. Bots and duplicate wallets
+              get skipped. The loudest real skulls win.
             </p>
           </article>
         </div>

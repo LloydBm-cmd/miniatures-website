@@ -1,5 +1,5 @@
 {
-  "description": "Miniatures: 3,333 3D interactive characters, each with its own unique rarity, coming to Robinhood. Drag and pose characters, play Pixel Pop Panic, run quests and earn whitelist. Coming soon, mint not live yet.",
+  "description": "Miniatures: 3,333 3D interactive characters, each with its own unique rarity, coming to Robinhood. Pre-reveal shadows and glimpses only, full reveal after mint out. Play Pixel Pop Panic, run quests and earn whitelist. Coming soon, mint not live yet.",
   "entry": "client/dist/index.html",
   "name": "Miniatures Website",
   "platformVersion": 33,

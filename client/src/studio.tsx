@@ -1,232 +1,90 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import heroSkull from "./assets/hero-skull.webp";
-import styleClay from "./assets/style-clay.webp";
-import styleWatercolor from "./assets/style-watercolor.webp";
-import styleAnime from "./assets/style-anime.webp";
-import styleGraffiti from "./assets/style-graffiti.webp";
-import bandanaRed from "./assets/bandana-red.webp";
-import bandanaGold from "./assets/bandana-gold.webp";
-import bandanaRainbow from "./assets/bandana-rainbow.webp";
-import bandanaCamo from "./assets/bandana-camo.webp";
-import traitCrown from "./assets/trait-crown.webp";
-import traitHelmet from "./assets/trait-helmet.webp";
-import traitMohawk from "./assets/trait-mohawk.webp";
-import traitHalo from "./assets/trait-halo.webp";
+import redBandanaTeaser from "./assets/miniature-red-bandana-teaser.svg";
+import redBandanaGlimpse from "./assets/miniature-red-bandana-glimpse.svg";
+import blueCapTeaser from "./assets/miniature-blue-cap-teaser.svg";
+import blueCapGlimpse from "./assets/miniature-blue-cap-glimpse.svg";
+import goldCrownTeaser from "./assets/miniature-gold-crown-teaser.svg";
+import goldCrownGlimpse from "./assets/miniature-gold-crown-glimpse.svg";
+import purpleMohawkTeaser from "./assets/miniature-purple-mohawk-teaser.svg";
+import purpleMohawkGlimpse from "./assets/miniature-purple-mohawk-glimpse.svg";
+import haloWingsTeaser from "./assets/miniature-halo-wings-teaser.svg";
+import haloWingsGlimpse from "./assets/miniature-halo-wings-glimpse.svg";
 
-export type Rarity = "Common" | "Rare" | "Epic" | "Legendary";
-
-export const RARITY_META: Record<Rarity, { color: string; ink: string; glow: string }> = {
-  Common: { color: "#a8b09e", ink: "#141812", glow: "none" },
-  Rare: { color: "#38bdf8", ink: "#062a33", glow: "0 0 22px rgba(56,189,248,0.45)" },
-  Epic: { color: "#e879f9", ink: "#3b0a33", glow: "0 0 28px rgba(232,121,249,0.55)" },
-  Legendary: { color: "#facc15", ink: "#3a2a02", glow: "0 0 38px rgba(250,204,21,0.75)" },
-};
-
+/* Pre-reveal art only. Blender prototypes based on the initially created
+   Miniature identity, shown as silhouettes with partial glimpses. The full
+   characters, their traits and their rarity stay sealed until the reveal
+   after mint out, so nothing here is a trait or rarity gallery. Bandana and
+   glasses appear on some shadows, never on everything: caps, earrings, bare
+   heads and other headwear are all in the mix. */
 export type ArtStyle = {
   id: string;
   name: string;
+  /** Partial glimpse, dimmed on purpose. */
   src: string;
+  /** Silhouette teaser. */
+  teaser: string;
   blurb: string;
+  hint: string;
   color: string;
+  ink: string;
   filter: string;
-  rarity: Rarity;
-  bandana: string;
-  visor: string;
-  extra: string;
 };
 
 export const ART_STYLES: ArtStyle[] = [
   {
-    id: "pixel",
-    name: "Chunky Pixel",
-    src: heroSkull,
-    blurb: "The original crew look. Low resolution, high attitude, straight from the arcade floor.",
-    color: "#a3e635",
-    filter: "none",
-    rarity: "Common",
-    bandana: "Crew blue bandana",
-    visor: "Cyan wide visor",
-    extra: "Pipe and patterned jacket",
-  },
-  {
-    id: "red-bandana",
-    name: "Red Bandana",
-    src: bandanaRed,
-    blurb: "Red paisley, amber visor, checker jacket and a gold chain doing the talking.",
+    id: "shadow-01",
+    name: "Shadow 01",
+    src: redBandanaGlimpse,
+    teaser: redBandanaTeaser,
+    blurb: "A familiar silhouette, mostly in the dark. One glimpse, then the lights go back out.",
+    hint: "Something red up top, a cool glow across the eyes.",
     color: "#f87171",
+    ink: "#3a0a0a",
     filter: "none",
-    rarity: "Rare",
-    bandana: "Red paisley bandana",
-    visor: "Amber wide visor",
-    extra: "Gold chain, checker jacket",
   },
   {
-    id: "gold-legend",
-    name: "Gold Legend",
-    src: bandanaGold,
-    blurb: "Gold bandana, tilted crown, diamond star chain and a glow you can see from the timeline.",
+    id: "shadow-02",
+    name: "Shadow 02",
+    src: blueCapGlimpse,
+    teaser: blueCapTeaser,
+    blurb: "No bandana on this one, and no glasses either. The eyes do the talking.",
+    hint: "A cap brim, gold at the ears, eyes wide open.",
+    color: "#38bdf8",
+    ink: "#062a33",
+    filter: "none",
+  },
+  {
+    id: "shadow-03",
+    name: "Shadow 03",
+    src: goldCrownGlimpse,
+    teaser: goldCrownTeaser,
+    blurb: "Something heavy sits on this head. That is all you get before the reveal.",
+    hint: "A golden shine up top, one eye covered.",
     color: "#facc15",
+    ink: "#3a2a02",
     filter: "none",
-    rarity: "Legendary",
-    bandana: "Gold bandana",
-    visor: "Cyan wide visor",
-    extra: "Crown and diamond chain",
   },
   {
-    id: "rainbow",
-    name: "Rainbow Dream",
-    src: bandanaRainbow,
-    blurb: "Every colour on one bandana, pink visor, flower at the knot and a lollipop in place of the pipe.",
-    color: "#f472b6",
+    id: "shadow-04",
+    name: "Shadow 04",
+    src: purpleMohawkGlimpse,
+    teaser: purpleMohawkTeaser,
+    blurb: "Loud hair, louder silence. The rest stays sealed until mint out.",
+    hint: "Purple spikes and something over the ears.",
+    color: "#c084fc",
+    ink: "#2a0a3a",
     filter: "none",
-    rarity: "Epic",
-    bandana: "Rainbow bandana",
-    visor: "Pink wide visor",
-    extra: "Flower, hoop earring, lollipop",
   },
   {
-    id: "camo",
-    name: "Camo Street",
-    src: bandanaCamo,
-    blurb: "Camo bandana under orange headphones, lime visor, mic in hand, brick wall behind.",
-    color: "#a3e635",
-    filter: "none",
-    rarity: "Rare",
-    bandana: "Camo bandana",
-    visor: "Lime wide visor",
-    extra: "Headphones and microphone",
-  },
-  {
-    id: "clay",
-    name: "3D Clay",
-    src: styleClay,
-    blurb: "Sculpted in plasticine with a pink bandana and purple visor. Soft edges, hard stare.",
-    color: "#fb7185",
-    filter: "hue-rotate(85deg) saturate(1.15)",
-    rarity: "Rare",
-    bandana: "Pink bandana",
-    visor: "Purple goggle visor",
-    extra: "Star chain and sneakers",
-  },
-  {
-    id: "watercolor",
-    name: "Watercolour",
-    src: styleWatercolor,
-    blurb: "Green bandana in teal and lavender washes, paint splashes everywhere. The gallery skull.",
-    color: "#2dd4bf",
-    filter: "hue-rotate(-75deg)",
-    rarity: "Common",
-    bandana: "Green bandana",
-    visor: "Lime wide visor",
-    extra: "Coin chain and floral jacket",
-  },
-  {
-    id: "anime",
-    name: "Anime Sunset",
-    src: styleAnime,
-    blurb: "Purple bandana, violet visor, cel shaded against a burning sky. Main character energy.",
-    color: "#fb923c",
-    filter: "hue-rotate(45deg)",
-    rarity: "Epic",
-    bandana: "Purple bandana",
-    visor: "Violet wide visor",
-    extra: "Star jacket and bead bracelet",
-  },
-  {
-    id: "graffiti",
-    name: "Graffiti Wall",
-    src: styleGraffiti,
-    blurb: "Hot pink bandana and magenta visor sprayed over brick, drips and all.",
-    color: "#f472b6",
-    filter: "hue-rotate(95deg) saturate(1.1)",
-    rarity: "Epic",
-    bandana: "Hot pink bandana",
-    visor: "Magenta wide visor",
-    extra: "Star chain, spray jacket",
-  },
-  {
-    id: "sunset-pixel",
-    name: "Sunset Pixel",
-    src: heroSkull,
-    blurb: "The crew look at golden hour. Orange bandana, pink visor, same pipe, new mood.",
-    color: "#fb923c",
-    filter: "hue-rotate(165deg) saturate(1.2)",
-    rarity: "Rare",
-    bandana: "Orange bandana",
-    visor: "Pink wide visor",
-    extra: "Pipe and patterned jacket",
-  },
-  {
-    id: "pop",
-    name: "Pop Art",
-    src: styleClay,
-    blurb: "Clay skull in poster colours. Green bandana, yellow visor, loud on purpose.",
-    color: "#facc15",
-    filter: "hue-rotate(-140deg) saturate(2) contrast(1.2)",
-    rarity: "Rare",
-    bandana: "Green bandana",
-    visor: "Yellow goggle visor",
-    extra: "Star chain and sneakers",
-  },
-  {
-    id: "noir",
-    name: "Comic Noir",
-    src: styleGraffiti,
-    blurb: "Black bandana, silver visor, ink and shadow. The quiet one in the crew.",
-    color: "#e5e7eb",
-    filter: "grayscale(0.9) contrast(1.35) brightness(0.95)",
-    rarity: "Epic",
-    bandana: "Black bandana",
-    visor: "Silver wide visor",
-    extra: "Chain and smoke curl",
-  },
-  {
-    id: "crown-royal",
-    name: "Crown Royal",
-    src: traitCrown,
-    blurb: "No bandana at all. A gem crown, purple cape and diamond chain do the whole job.",
-    color: "#facc15",
-    filter: "none",
-    rarity: "Legendary",
-    bandana: "Gold crown, no bandana",
-    visor: "Cyan wide visor",
-    extra: "Purple cape, diamond chain, pipe",
-  },
-  {
-    id: "astro-helmet",
-    name: "Astro Helmet",
-    src: traitHelmet,
-    blurb: "Red astronaut helmet, gold skull eye patch and a glowing orb, planet watching from behind.",
-    color: "#f87171",
-    filter: "none",
-    rarity: "Epic",
-    bandana: "Astronaut helmet, no bandana",
-    visor: "Gold skull eye patch",
-    extra: "Bomber jacket, chain, glowing orb",
-  },
-  {
-    id: "mohawk-punk",
-    name: "Mohawk Punk",
-    src: traitMohawk,
-    blurb: "Pink mohawk, bone horns, star shades and a spray can. The loudest skull on the wall.",
-    color: "#e879f9",
-    filter: "none",
-    rarity: "Rare",
-    bandana: "Pink mohawk and horns, no bandana",
-    visor: "Purple star shades",
-    extra: "Hoop earrings, studded jacket, spray can",
-  },
-  {
-    id: "halo-wings",
-    name: "Halo Wings",
-    src: traitHalo,
-    blurb: "Golden halo, little wings, round gold glasses and a lantern. Soft skull, big glow.",
+    id: "shadow-05",
+    name: "Shadow 05",
+    src: haloWingsGlimpse,
+    teaser: haloWingsTeaser,
+    blurb: "A soft glow and a shape behind the shoulders. Bare head, no glasses.",
+    hint: "A ring of light and the edge of wings.",
     color: "#fde68a",
+    ink: "#3a2a02",
     filter: "none",
-    rarity: "Epic",
-    bandana: "Golden halo, no bandana",
-    visor: "Round gold glasses",
-    extra: "Wings, patch hoodie, lantern",
   },
 ];
 
@@ -336,10 +194,10 @@ function drawMemeText(
   ctx.restore();
 }
 
-function drawRarityBadge(ctx: CanvasRenderingContext2D, size: number, art: ArtStyle, corner: "top" | "bottom" | "middle" = "bottom") {
-  const meta = RARITY_META[art.rarity];
+function drawMysteryBadge(ctx: CanvasRenderingContext2D, size: number, art: ArtStyle, corner: "top" | "bottom" | "middle" = "bottom") {
+  const meta = { color: art.color, ink: art.ink };
   const unit = size / 800;
-  const label = art.rarity.toUpperCase();
+  const label = "UNREVEALED";
   ctx.save();
   ctx.font = `900 ${Math.round(30 * unit)}px "Arial Black", Arial, sans-serif`;
   const w = ctx.measureText(label).width + 44 * unit;
@@ -347,7 +205,7 @@ function drawRarityBadge(ctx: CanvasRenderingContext2D, size: number, art: ArtSt
   const x = 24 * unit;
   const y = corner === "top" ? 24 * unit : corner === "middle" ? (size - h) / 2 : size - h - 24 * unit;
   ctx.shadowColor = meta.color;
-  ctx.shadowBlur = art.rarity === "Common" ? 0 : 26 * unit;
+  ctx.shadowBlur = 26 * unit;
   ctx.fillStyle = meta.color;
   ctx.fillRect(x, y, w, h);
   ctx.shadowBlur = 0;
@@ -498,7 +356,7 @@ export const WRITE_UP_CATEGORIES: WriteUpCategory[] = [
 export const WRITE_UPS: Record<WriteUpCategory, WriteUp[]> = {
   Degen: [
     { top: "STILL TINY", bottom: "STILL HERE, STILL LOUD" },
-    { top: "VISOR DOWN", bottom: "STANDARDS UP" },
+    { top: "SHADOW MODE", bottom: "STANDARDS UP" },
     { top: "WOKE UP AND CHOSE", bottom: "MINIATURE" },
     { top: "ONCHAIN AND", bottom: "COMPLETELY UNBOTHERED" },
     { top: "YOUR PFP", bottom: "COULD NEVER" },
@@ -512,7 +370,7 @@ export const WRITE_UPS: Record<WriteUpCategory, WriteUp[]> = {
     { top: "FOLLOWED, LIKED, REPLIED", bottom: "NOW WE WAIT LIKE ROYALTY" },
     { top: "GRINDING XP", bottom: "ONE TINY MISSION AT A TIME" },
     { top: "QUOTE TWEET SENT", bottom: "PENDING REVIEW, FULL SEND" },
-    { top: "MY WALLET IS READY", bottom: "MY BANDANA IS READIER" },
+    { top: "MY WALLET IS READY", bottom: "MY SHADOW IS READIER" },
     { top: "NO SHORTCUTS", bottom: "JUST TINY SKULL DISCIPLINE" },
     { top: "EARNED, NOT GIVEN", bottom: "THAT IS THE WHOLE POINT" },
     { top: "DAY ONE OF ASKING", bottom: "FOR MY WHITELIST SPOT" },
@@ -528,20 +386,19 @@ export const WRITE_UPS: Record<WriteUpCategory, WriteUp[]> = {
     { top: "SUPER HARD LEVEL", bottom: "SUPER TINY MERCY" },
   ],
   Art: [
-    { top: "EVERY BANDANA", bottom: "A DIFFERENT COLOR" },
-    { top: "NO BANDANA", bottom: "JUST A CROWN" },
-    { top: "RED BANDANA", bottom: "RARE ENERGY" },
-    { top: "GOLD BANDANA", bottom: "LEGENDARY TINY" },
-    { top: "HALO ON", bottom: "WORRIES OFF" },
+    { top: "SHADOWS ONLY", bottom: "REVEAL AFTER MINT OUT" },
+    { top: "ONE SMALL GLIMPSE", bottom: "THEN THE LIGHTS GO OUT" },
+    { top: "BANDANA SOMETIMES", bottom: "CAPS AND EARRINGS TOO" },
+    { top: "NO GLASSES", bottom: "NO PROBLEM" },
     { top: "3,333 3D CHARACTERS", bottom: "EVERY RARITY UNIQUE" },
-    { top: "CHUNKY PIXELS", bottom: "HIGH ATTITUDE" },
-    { top: "THE JACKET ALONE", bottom: "CLEARS YOUR WHOLE FEED" },
+    { top: "WHO IS IN THERE", bottom: "HOLDERS FIND OUT FIRST" },
+    { top: "TRAITS SEALED", bottom: "CURIOSITY LOUD" },
     { top: "A NEW WORLD OF ART", bottom: "COMING TO ROBINHOOD" },
   ],
   Community: [
     { top: "SMALL SKULL", bottom: "BIG CULTURE" },
     { top: "POV:", bottom: "YOU FOUND THE CREW" },
-    { top: "BANDANA BUDDIES", bottom: "FOREVER" },
+    { top: "SHADOW CREW", bottom: "FOREVER" },
     { top: "EVERY CREW STARTS", bottom: "WITH ONE TINY FRIEND" },
     { top: "RUN BY MUSE AI", bottom: "RAISED BY THE TIMELINE" },
     { top: "TAG THE CREW", bottom: "WE POST THE BEST ONES" },
@@ -758,9 +615,10 @@ export function Studio({ artIndex, setArtIndex, onCreate }: StudioProps) {
     <section id="studio" className="mt-14 scroll-mt-28 sm:mt-20" aria-label="Creator studio">
       <h2 className="font-display text-2xl leading-tight sm:text-4xl">THE CREATOR STUDIO</h2>
       <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
-        Memes and animated GIFs in every look in the collection, each with a
-        funny write-up on the art. Shuffle one or write your own, save your
-        work, post it, tag the crew.
+        Memes and animated GIFs from the pre-reveal shadows and glimpses,
+        each with a funny write-up on the art. The full characters stay
+        hidden until the reveal after mint out. Shuffle a line or write your
+        own, save your work, post it, tag the crew.
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Studio tools">
@@ -790,7 +648,7 @@ export function Studio({ artIndex, setArtIndex, onCreate }: StudioProps) {
 
       <div className="mt-5">
         <p className="text-sm font-semibold">
-          Pick your look <span className="font-normal text-[var(--dim)]">(now: {art.name}, {art.rarity})</span>
+          Pick your shadow <span className="font-normal text-[var(--dim)]">(now: {art.name}, unrevealed)</span>
         </p>
         <div className="no-scrollbar -mx-4 mt-2 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
           {ART_STYLES.map((style, i) => (
@@ -799,7 +657,7 @@ export function Studio({ artIndex, setArtIndex, onCreate }: StudioProps) {
               type="button"
               onClick={() => setArtIndex(i)}
               aria-pressed={artIndex === i}
-              aria-label={`Use ${style.name} style, ${style.rarity}, ${style.bandana}`}
+              aria-label={`Use ${style.name}, unrevealed. ${style.hint}`}
               ref={(el) => {
                 if (el && artIndex === i) {
                   el.scrollIntoView({ block: "nearest", inline: "center" });
@@ -808,7 +666,7 @@ export function Studio({ artIndex, setArtIndex, onCreate }: StudioProps) {
               className="w-20 shrink-0 text-center"
             >
               <img
-                src={style.src}
+                src={style.teaser}
                 alt=""
                 style={{ filter: style.filter }}
                 className={`aspect-square w-20 object-cover ${
@@ -819,9 +677,9 @@ export function Studio({ artIndex, setArtIndex, onCreate }: StudioProps) {
               <span className="mt-1 block text-[11px] font-semibold leading-tight">{style.name}</span>
               <span
                 className="mt-1 inline-block px-1.5 py-0.5 text-[9px] font-bold uppercase"
-                style={{ background: RARITY_META[style.rarity].color, color: RARITY_META[style.rarity].ink }}
+                style={{ background: style.color, color: style.ink }}
               >
-                {style.rarity}
+                Unrevealed
               </span>
             </button>
           ))}
@@ -858,7 +716,7 @@ function MemeMaker({
   const { top, bottom, color } = writeUp;
   const [fontPx, setFontPx] = useState(64);
   const [notice, setNotice] = useState("");
-  const label = `${art.name} ${art.rarity} meme${writeUpText({ top, bottom }) ? `: ${writeUpText({ top, bottom })}` : ""}`;
+  const label = `${art.name} unrevealed meme${writeUpText({ top, bottom }) ? `: ${writeUpText({ top, bottom })}` : ""}`;
 
   const draw = useCallback(async () => {
     const canvas = canvasRef.current;
@@ -869,7 +727,7 @@ function MemeMaker({
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, 800, 800);
     drawCover(ctx, img, 800, art.filter);
-    drawRarityBadge(ctx, 800, art, "middle");
+    drawMysteryBadge(ctx, 800, art, "middle");
     drawMemeText(ctx, top, 800, fontPx, color, "top");
     drawMemeText(ctx, bottom, 800, fontPx, color, "bottom");
   }, [art, top, bottom, color, fontPx]);
@@ -1032,7 +890,7 @@ function GifMaker({
       const writeUpPx = Math.round(size * 0.082);
       drawMemeText(ctx, topText, size, writeUpPx, textColor, "top");
       drawMemeText(ctx, bottomText, size, writeUpPx, textColor, "bottom");
-      drawRarityBadge(ctx, size, a, "middle");
+      drawMysteryBadge(ctx, size, a, "middle");
     },
     [],
   );
@@ -1080,7 +938,7 @@ function GifMaker({
         const blob = encodeGif(frames, size, size, delay);
         const url = URL.createObjectURL(blob);
         downloadUrl(url, `miniatures-${motion.toLowerCase().replace(/\s+/g, "-")}.gif`);
-        onCreate({ id: Date.now(), kind: "GIF", url, label: `${art.name} ${art.rarity} ${motion} GIF${writeUpLabel ? `: ${writeUpLabel}` : ""}` });
+        onCreate({ id: Date.now(), kind: "GIF", url, label: `${art.name} unrevealed ${motion} GIF${writeUpLabel ? `: ${writeUpLabel}` : ""}` });
         setNotice("GIF saved with your write-up on every frame. Drop it in the replies.");
       } catch {
         setNotice("That GIF did not build. Try again in a moment.");
@@ -1097,7 +955,7 @@ function GifMaker({
       if (!blob) return;
       const url = URL.createObjectURL(blob);
       downloadUrl(url, `miniatures-frame-${art.id}.png`);
-      onCreate({ id: Date.now(), kind: "Frame", url, label: `${art.name} ${art.rarity} still frame${writeUpLabel ? `: ${writeUpLabel}` : ""}` });
+      onCreate({ id: Date.now(), kind: "Frame", url, label: `${art.name} unrevealed still frame${writeUpLabel ? `: ${writeUpLabel}` : ""}` });
       setNotice("Frame saved as a PNG.");
     }, "image/png");
   }

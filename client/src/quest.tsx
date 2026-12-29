@@ -40,7 +40,7 @@ export const TASKS: Task[] = [
   {
     id: "follow-project",
     title: "Follow @MiniaturePixels",
-    body: "The project account. Daily posts, fresh art in new styles, replies from the crew.",
+    body: "The project account. Shadows, glimpses and replies from the crew while the full characters stay hidden.",
     xp: 100,
     actionLabel: "FOLLOW THE PROJECT",
     href: X_URL,
@@ -80,7 +80,7 @@ export const TASKS: Task[] = [
   {
     id: "reply",
     title: "Reply with your take",
-    body: "Tell the crew which look wins. Crew blue bandana, rainbow, camo, the crown, the helmet or the halo. Defend your pick.",
+    body: "Tell the crew which shadow you are watching. Shadow 01 to 05, one glimpse each, nobody fully revealed. Defend your pick.",
     xp: 75,
     actionLabel: "JOIN THE REPLIES",
     href: X_URL,
@@ -90,7 +90,7 @@ export const TASKS: Task[] = [
   {
     id: "quote-tweet",
     title: "Quote tweet the campaign post",
-    body: "This link opens the project profile. Quote the pinned or campaign post there with your own take on the 3D characters, then submit the link to your quote post below. A human reviews it, and the 125 XP lands once approved.",
+    body: "This link opens the project profile. Quote the pinned or campaign post there with your own take on the hidden 3D characters and the reveal after mint out, then submit the link to your quote post below. A human reviews it, and the 125 XP lands once approved.",
     xp: 125,
     actionLabel: "OPEN THE PROFILE",
     href: X_URL,
@@ -110,10 +110,10 @@ export const TASKS: Task[] = [
   },
   {
     id: "explore-art",
-    title: "Meet the 3D characters",
-    body: "Open the Art view, drag a 3D character around, make it wave or dance, pick a favourite look and bring your take back to the replies.",
+    title: "Meet the shadows",
+    body: "Open the Art view, flip each shadow to its partial glimpse, pick a favourite and bring your take back to the replies. Full reveal happens after mint out.",
     xp: 100,
-    actionLabel: "EXPLORE 3D",
+    actionLabel: "EXPLORE THE MYSTERY",
     anchor: "#art",
     color: "var(--accent)",
     verify: "SELF-ATTESTED · ON THIS SITE",
@@ -123,8 +123,8 @@ export const TASKS: Task[] = [
 const LEVELS: [number, string][] = [
   [0, "Fresh Visitor"],
   [150, "Skull Watcher"],
-  [300, "Bandana Buddy"],
-  [450, "Visor Crew"],
+  [300, "Shadow Scout"],
+  [450, "Glimpse Hunter"],
   [600, "Culture Carrier"],
   [775, "Certified Miniature"],
 ];
@@ -411,13 +411,33 @@ export function Quest({
         </div>
       )}
 
-      <ol className="mt-6 grid gap-3 lg:grid-cols-2">
+      <nav aria-label="All eight quest missions" className="mt-5 border-2 border-[var(--border)] bg-[var(--surface)] p-4">
+        <p className="font-pixel text-[10px] leading-relaxed text-[var(--accent)]">
+          ALL 8 MISSIONS · {totalXp} XP TOTAL
+        </p>
+        <ol className="mt-3 grid gap-2 sm:grid-cols-2">
+          {TASKS.map((task, i) => (
+            <li key={task.id}>
+              <a href={`#quest-task-${task.id}`} className="flex items-baseline justify-between gap-3 border border-[var(--border)] px-3 py-2 text-sm font-semibold hover:border-[var(--accent)]">
+                <span>{i + 1}. {task.title}</span>
+                <span className="shrink-0 font-pixel text-[9px]" style={{ color: task.color }}>+{task.xp} XP</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 text-sm text-[var(--dim)]">
+          Mission 6 is the quote tweet link submission: submit your post link for human review and the 125 XP lands after approval.
+        </p>
+      </nav>
+
+      <ol className="mt-6 grid gap-3 lg:grid-cols-2" aria-label="Quest mission cards">
         {TASKS.map((task, i) => {
           const taskDone = isDone(task);
           const quoteRejected =
             task.kind === "quote" && quoteSubmission?.status === "rejected";
           return (
             <li
+              id={`quest-task-${task.id}`}
               key={task.id}
               className={`flex gap-4 border-2 p-5 transition-colors ${
                 taskDone ? "border-[var(--accent)] bg-[var(--surface-2)]" : "border-[var(--border)] bg-[var(--surface)]"

@@ -11,12 +11,12 @@ import {
   type HumanProof,
 } from "./backend";
 import { HumanCheck } from "./human-check";
-import heroSkull from "./assets/hero-skull.webp";
-import bandanaRed from "./assets/bandana-red.webp";
-import bandanaRainbow from "./assets/bandana-rainbow.webp";
-import bandanaCamo from "./assets/bandana-camo.webp";
-import bandanaGold from "./assets/bandana-gold.webp";
-import traitMohawk from "./assets/trait-mohawk.webp";
+import shadow01 from "./assets/miniature-red-bandana-glimpse.svg";
+import shadow02 from "./assets/miniature-blue-cap-glimpse.svg";
+import shadow03 from "./assets/miniature-gold-crown-glimpse.svg";
+import shadow04 from "./assets/miniature-purple-mohawk-glimpse.svg";
+import shadow05 from "./assets/miniature-halo-wings-glimpse.svg";
+import mysteryShadow from "./assets/miniature-halo-wings-teaser.svg";
 
 const COLS = 8;
 const ROWS = 8;
@@ -27,13 +27,16 @@ const DEV_X_URL = "https://x.com/Llord_boomer";
 
 type TileType = { name: string; src: string; color: string; points: number; tag: string };
 
+/* Pre-reveal pieces only: partial glimpses plus one pure silhouette.
+   Points are game scoring, not collection rarity, which stays sealed
+   until the reveal after mint out. */
 const TYPES: TileType[] = [
-  { name: "Crew Blue", src: heroSkull, color: "#2f6bff", points: 10, tag: "Common" },
-  { name: "Red Bandana", src: bandanaRed, color: "#ef4444", points: 10, tag: "Rare" },
-  { name: "Camo Street", src: bandanaCamo, color: "#84cc16", points: 15, tag: "Rare" },
-  { name: "Rainbow Dream", src: bandanaRainbow, color: "#f472b6", points: 20, tag: "Epic" },
-  { name: "Mohawk Horns", src: traitMohawk, color: "#c084fc", points: 20, tag: "Rare" },
-  { name: "Gold Legend", src: bandanaGold, color: "#facc15", points: 50, tag: "Legendary" },
+  { name: "Shadow 01", src: shadow01, color: "#ef4444", points: 10, tag: "Glimpse" },
+  { name: "Shadow 02", src: shadow02, color: "#38bdf8", points: 10, tag: "Glimpse" },
+  { name: "Shadow 03", src: shadow03, color: "#facc15", points: 15, tag: "Glimpse" },
+  { name: "Shadow 04", src: shadow04, color: "#c084fc", points: 20, tag: "Glimpse" },
+  { name: "Shadow 05", src: shadow05, color: "#fde68a", points: 20, tag: "Glimpse" },
+  { name: "Mystery Shadow", src: mysteryShadow, color: "#a3e635", points: 50, tag: "Unrevealed" },
 ];
 
 type Special = "row" | "col" | "blast" | "bomb";
@@ -102,17 +105,17 @@ function ring(r1: number, r2: number, c1: number, c2: number): number[] {
 // functions/api/_lib.ts in sync.
 const LEVELS: Level[] = [
   { name: "First Pop", blurb: "Learn the ropes. Three skulls, one pop.", moves: 16, target: 1000, types: 5, goal: { kind: "score" } },
-  { name: "Bandana Row", blurb: "The crew wants a bigger number.", moves: 16, target: 1500, types: 5, goal: { kind: "score" } },
-  { name: "Crew Collection", blurb: "Round up the crew blue skulls.", moves: 20, target: 2400, types: 5, goal: { kind: "collect", type: 0, count: 28 } },
+  { name: "Shadow Row", blurb: "The shadows want a bigger number.", moves: 16, target: 1500, types: 5, goal: { kind: "score" } },
+  { name: "First Shadows", blurb: "Round up the Shadow 01 skulls.", moves: 20, target: 2400, types: 5, goal: { kind: "collect", type: 0, count: 28 } },
   { name: "Slime Alley", blurb: "Hard level. Thick slime, double thick in the middle. Pop skulls on it to clear it.", moves: 18, target: 2000, types: 5, goal: { kind: "jelly" }, difficulty: "hard", jellyCells: rect(1, 6, 2, 5), jellyDouble: rect(3, 4, 3, 4) },
-  { name: "Red Alert", blurb: "Red bandanas everywhere. Collect them.", moves: 20, target: 2400, types: 5, goal: { kind: "collect", type: 1, count: 30 } },
-  { name: "Gold Rush", blurb: "Hard level. Gold legends join the board and pay 50 a skull. Bag plenty, moves are tight.", moves: 18, target: 2200, types: 6, goal: { kind: "collect", type: 5, count: 18 }, difficulty: "hard" },
+  { name: "Second Shadow", blurb: "Shadow 02 is everywhere. Collect them.", moves: 20, target: 2400, types: 5, goal: { kind: "collect", type: 1, count: 30 } },
+  { name: "Mystery Rush", blurb: "Hard level. Mystery Shadows join the board and pay 50 a skull. Bag plenty, moves are tight.", moves: 18, target: 2200, types: 6, goal: { kind: "collect", type: 5, count: 18 }, difficulty: "hard" },
   { name: "Slime Checker", blurb: "Hard level. Slime checkerboard, thick in the middle needs two hits.", moves: 20, target: 2400, types: 6, goal: { kind: "jelly" }, difficulty: "hard", jellyCells: checker(1, 6, 1, 6), jellyDouble: rect(3, 4, 3, 4) },
-  { name: "Rainbow Road", blurb: "Chase the rainbow dream skulls.", moves: 20, target: 2400, types: 6, goal: { kind: "collect", type: 3, count: 18 } },
+  { name: "Fourth Shadow", blurb: "Chase the Shadow 04 skulls.", moves: 20, target: 2400, types: 6, goal: { kind: "collect", type: 3, count: 18 } },
   { name: "High Score Heist", blurb: "Super hard level. No collecting, just a fat score target and not many moves to chase it.", moves: 18, target: 3600, types: 6, goal: { kind: "score" }, difficulty: "super" },
-  { name: "Camo Camp", blurb: "Hard level. Camo skulls hide in plain sight. Bag them before moves run dry.", moves: 20, target: 2400, types: 6, goal: { kind: "collect", type: 2, count: 22 }, difficulty: "hard" },
+  { name: "Third Shadow", blurb: "Hard level. Shadow 03 hides in plain sight. Bag them before moves run dry.", moves: 20, target: 2400, types: 6, goal: { kind: "collect", type: 2, count: 22 }, difficulty: "hard" },
   { name: "Slime Fortress", blurb: "Super hard level. A slime ring guards a double thick middle. Break through.", moves: 22, target: 2600, types: 6, goal: { kind: "jelly" }, difficulty: "super", jellyCells: [...ring(1, 6, 1, 6), ...rect(3, 4, 3, 4)], jellyDouble: rect(3, 4, 3, 4) },
-  { name: "Legend Lair", blurb: "Super hard final board. Gold or nothing, and the lair does not hand it over.", moves: 22, target: 2600, types: 6, goal: { kind: "collect", type: 5, count: 24 }, difficulty: "super" },
+  { name: "Mystery Lair", blurb: "Super hard final board. Mystery Shadows or nothing, and the lair does not hand it over.", moves: 22, target: 2600, types: 6, goal: { kind: "collect", type: 5, count: 24 }, difficulty: "super" },
 ];
 
 const FALLBACK_LEVEL: Level = {
@@ -1349,7 +1352,7 @@ export function PixelPopPanic() {
                 FOLLOW @LLORD_BOOMER
               </a>
               <a href="#art" className="pixel-btn bg-[var(--cyan)] px-4 py-3 text-center font-pixel text-[10px] text-[#062a33]">
-                EXPLORE 3D
+                EXPLORE THE MYSTERY
               </a>
             </div>
           </div>
@@ -1368,7 +1371,7 @@ export function PixelPopPanic() {
                 if (!cell) return null;
                 const type =
                   TYPES[cell.type] ??
-                  { name: "Rainbow Bomb", src: bandanaRainbow, color: "#ffffff", points: 100, tag: "Special" };
+                  { name: "Rainbow Bomb", src: mysteryShadow, color: "#ffffff", points: 100, tag: "Special" };
                 const isSelected = selected === i;
                 const isHint = hint !== null && (hint[0] === i || hint[1] === i);
                 const isMatched = matched.includes(i);
@@ -1439,6 +1442,7 @@ export function PixelPopPanic() {
                         src={type.src}
                         alt=""
                         draggable={false}
+                        style={{ filter: "brightness(1.45) saturate(1.25)", transform: "scale(1.55)" }}
                         className={`pointer-events-none absolute select-none object-cover ${
                           cell.special === "bomb"
                             ? "inset-[18%] h-[64%] w-[64%] rounded-full border-2 border-white"

@@ -1,10 +1,25 @@
 # Miniatures Website
 
 Source code for the Miniatures website. Miniatures is an NFT project with a
-culture: 3,333 3D interactive characters, each with its own unique rarity, coming to Robinhood. Bandanas come in
-every color, and not every skull wears one. Crowns, mohawks, halos, helmets,
-caps, visors and other traits rotate through the crew. It is the first NFT
-project run by Muse AI, fully automated and onchain.
+culture: 3,333 3D interactive characters, each with its own unique rarity
+and its own traits, coming to Robinhood. It is the first NFT project run by
+Muse AI, fully automated and onchain.
+
+The initially created Miniature art is being turned into interactive 3D in
+Blender, but this site does not reveal the collection. Public art is
+pre-reveal only: Blender silhouette teasers and partial glimpses of five
+shadows. No full trait gallery, no rarity board, no full renders. The
+reveal happens after mint out, when holders see what they revealed. The
+bandana does not appear on everything, and neither do glasses: caps,
+earrings, bare heads, other headwear and different eyes are all in the mix.
+
+After the reveal, the vision being built is a living interactive character
+on its marketplace page: it can change, sing lullabies for its owner, greet
+them, ask what they want to do, and adapt to a new owner after a sale,
+served through interactive animation metadata (`animation_url`) with an
+owner lookup. Greeting an owner by marketplace username depends on what the
+marketplace makes available, so that part is in development and being
+verified, not guaranteed yet.
 
 ## Links
 
@@ -12,53 +27,50 @@ project run by Muse AI, fully automated and onchain.
 - X: https://x.com/MiniaturePixels
 - Contact: message @Llord_boomer on X or email miniaturepixels0@gmail.com
 
-A new world of art coming to Robinhood. The whitelist quest
-is open: spots are earned through quest XP, leaderboard
-presence and community activity. Coming soon: the mint is not live yet and no date has been announced.
+A new world of art coming to Robinhood. The whitelist quest is open: spots
+are earned through quest XP, Pixel Pop Panic leaderboard presence and
+community activity, with no fixed spot count announced. Coming soon: the
+mint is not live yet and no date has been announced. Reveal after mint out.
 
 ## What is on the site
 
-Navigation views: Home, 3D Art, Globe, Game, Quests, Whitelist, Studio, FAQ.
+Navigation views: Home, Mystery, Globe, Game, Quests, Whitelist, Studio, FAQ.
 
-- 3D interactive characters: eight preview characters built in three.js
-  (`client/src/character3d.tsx`) that you can drag to rotate, zoom, and make
-  wave, jump, spin and dance. Each preview shows its traits and its own
-  unique rarity, standing in for the 3,333 character collection.
-- Trait looks gallery: sixteen looks across eight art styles, graded Common,
-  Rare, Epic and Legendary, with trait lists and a rarity filter.
-- Rotating art globe: the artwork compiled onto a spinning sphere you can
-  drag, pause and tap to enlarge.
-- Pixel Pop Panic: a twelve level match three game starring the skull
-  characters. Swap neighbours to match three, chain cascades for combo
+- Pre-reveal shadow stage (`client/src/teaser.tsx`): five Blender
+  silhouettes with one partial glimpse each, trait-variety hints in words,
+  and the living reveal vision. Full traits and rarity stay sealed.
+- Rotating shadow globe: silhouettes compiled onto a spinning sphere you
+  can drag, pause and tap for a partial glimpse.
+- Pixel Pop Panic: a twelve level match three game starring the shadows and
+  glimpses. Swap neighbours to match three, chain cascades for combo
   multipliers, build striped blasters from matches of four, blast skulls
   from L and T shapes and a rainbow bomb from matches of five. Level goals
-  cover score targets, skull collection and slime clearing, with star
+  cover score targets, shadow collection and slime clearing, with star
   ratings, HARD and SUPER HARD levels marked on the map with fewer moves,
   bigger goals and thicker slime, boosters, synthesized sound with an on
-  and off toggle, and share
-  score on X. Winning scores submit to a global leaderboard (all time and
-  daily) under the player's handle.
-- Follow and engage quest: missions around the project X account, the
-  founder account and exploring the collection art, with XP tracking on device
-  and optional sync to the backend under the same handle. Quest XP counts
-  toward whitelist selection.
-- Whitelist quest: applications are open for the new community campaign.
-  Steps, an eligibility meter (quest XP and best score,
-  300 XP suggested, applying below it allowed), an application form (X
-  handle, EVM wallet, optional referral) and a status checker by handle
-  or wallet. One application per handle and per wallet, status pending
-  review until moved by hand. Limited spots, no guaranteed allocation.
-- Avatar mixer: build your own Miniature from head traits, visors, jackets,
-  accessories, props and expressions, with a weighted rarity roll.
-- Creator studio: make memes, GIFs and captions from the artwork in the
-  browser and download them. Nothing is uploaded.
+  and off toggle, and share score on X. Winning scores submit to a global
+  leaderboard (all time and daily) under the player's handle. Game points
+  are game scoring only, not collection rarity.
+- Follow and engage quest: eight missions, 775 XP total, around the project
+  X account, the founder account, the shadows and the studio, with XP
+  tracking on device and optional sync to the backend under the same
+  handle. The quote tweet mission (125 XP) is link reviewed by a human.
+  Quest XP counts toward whitelist selection.
+- Whitelist quest: applications are open for the community campaign. Steps,
+  an eligibility meter (quest XP and best score, 300 XP suggested out of
+  775, applying below it allowed), an application form (X handle, EVM
+  wallet, optional referral) and a status checker by handle or wallet. One
+  application per handle and per wallet, status pending review until moved
+  by hand. No fixed number of spots has been announced and allocation is
+  not guaranteed.
+- Creator studio: make memes, GIFs and captions from the shadows and
+  glimpses in the browser, with funny write-ups or your own words baked
+  into downloads. Nothing is uploaded.
 
 ## Stack
 
 - React 19 and TypeScript client in `client/`, built with Vite
   (`vite.config.ts`, root `index.html` entry)
-- three.js for the interactive 3D character stage in
-  `client/src/character3d.tsx`
 - Tailwind CSS v4 via the Vite plugin, theme tokens in
   `client/src/theme.css`
 - Backend: Cloudflare Pages Functions in `functions/api/` backed by a D1
@@ -69,8 +81,9 @@ Navigation views: Home, 3D Art, Globe, Game, Quests, Whitelist, Studio, FAQ.
   are retained from an earlier waitlist. No signup data is in this repo,
   nothing reads or writes that table now, and neither folder is part of the
   Pages build.
-- Artwork in `client/src/assets/` as WebP images, plus one PNG profile
-  picture export.
+- Artwork in `client/src/assets/`: Blender teaser silhouettes and partial
+  glimpses only (JPEG, 900 by 900). Full renders, GLB models and trait
+  sheets stay off the public site until the reveal after mint out.
 
 ## Backend: leaderboard, quest and whitelist (Cloudflare Pages Functions + D1)
 
