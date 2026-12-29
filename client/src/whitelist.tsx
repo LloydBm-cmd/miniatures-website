@@ -141,7 +141,7 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
 
   const shareUrl = useMemo(() => {
     const text =
-      "I just applied for the Miniatures whitelist. Tiny pixel skulls, quest XP stacked, Pixel Pop Panic scores on the board. Earn your spot @MiniaturePixels";
+      "I just applied for the Miniatures whitelist. 3D interactive characters, each with its own unique rarity, quest XP stacked, Pixel Pop Panic scores on the board. Earn your spot @MiniaturePixels";
     return `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
   }, []);
 

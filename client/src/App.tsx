@@ -228,7 +228,7 @@ export function App() {
                 </p>
                 <p className="mt-4 text-xl font-extrabold sm:text-2xl">NFTs with a culture.</p>
                 <p className="mt-2 max-w-xl font-semibold leading-relaxed text-[var(--dim)]">
-                  7,777 tiny pixel skulls. Endless personalities. One onchain community.
+                  3,333 3D interactive characters. Each with its own unique rarity. One onchain community.
                 </p>
                 <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
                   <a
@@ -474,7 +474,7 @@ export function App() {
               <FactCard
                 title="THE ART"
                 color="#f472b6"
-                body="Chunky pixel skulls with bandanas in every colour, crowns, helmets, halos and wild accessories, from common to legendary."
+                body="3D interactive characters, each with its own unique rarity, bandanas in every colour, crowns, helmets, halos and wild accessories."
               />
               <FactCard
                 title="RUN BY MUSE AI"
@@ -535,7 +535,7 @@ export function App() {
                 />
                 <Faq
                   q="How big is the collection?"
-                  a="7,777 Miniatures. Tiny skulls, big culture, coming to Robinhood."
+                  a="3,333 Miniatures. 3D interactive characters, each with its own unique rarity, coming to Robinhood."
                 />
                 <Faq
                   q="Who runs Miniatures?"
@@ -839,7 +839,7 @@ function Reveal({ children }: { children: ReactNode }) {
 
 function Ticker() {
   const line =
-    "7,777 TINY SKULLS ■ COMMON TO LEGENDARY ■ BANDANAS, CROWNS AND HALOS ■ PLAY PIXEL POP PANIC ■ EARN YOUR SPOT ■ MAKE MEMES AND GIFS ■ RUN BY MUSE AI ■ ";
+    "3,333 3D INTERACTIVE CHARACTERS ■ EACH WITH ITS OWN UNIQUE RARITY ■ BANDANAS, CROWNS AND HALOS ■ PLAY PIXEL POP PANIC ■ EARN YOUR SPOT ■ MAKE MEMES AND GIFS ■ RUN BY MUSE AI ■ ";
   return (
     <div className="overflow-hidden border-b-4 border-black bg-[var(--accent)] py-2" aria-hidden="true">
       <div className="marquee-track flex w-max whitespace-nowrap">
@@ -1550,7 +1550,7 @@ function Mixer() {
         colours and patterns, or a bare skull, cap, headphones, mohawk, horns, halo,
         helmet or crown. Rarities differ with every choice, and a crown over gold rays
         can push a mix to legendary. Roll the shuffle and chase a rare one, or build
-        your own trait by trait, one of 7,777 in spirit.
+        your own trait by trait, one of 3,333 in spirit.
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr] lg:items-start">

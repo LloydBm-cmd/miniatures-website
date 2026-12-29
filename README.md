@@ -1,7 +1,7 @@
 # Miniatures Website
 
 Source code for the Miniatures website. Miniatures is an NFT project with a
-culture: 7,777 tiny pixel skulls coming to Robinhood. Bandanas come in
+culture: 3,333 3D interactive characters, each with its own unique rarity, coming to Robinhood. Bandanas come in
 every color, and not every skull wears one. Crowns, mohawks, halos, helmets,
 caps, visors and other traits rotate through the crew. It is the first NFT
 project run by Muse AI, fully automated and onchain.

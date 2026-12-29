@@ -102,7 +102,7 @@ export function ArtGlobe({ onPick }: { onPick: (index: number) => void }) {
   return (
     <section id="globe" className="mt-14 scroll-mt-28 sm:mt-20" aria-label="Rotating globe of Miniatures art">
       <h2 className="font-display text-2xl leading-tight sm:text-4xl">
-        THE 7,777 ART GLOBE
+        THE 3,333 ART GLOBE
       </h2>
       <p className="mt-3 max-w-2xl leading-relaxed text-[var(--dim)]">
         A little earth made of Miniatures. Drag to spin it, tap a tile to see

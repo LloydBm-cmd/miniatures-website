@@ -533,7 +533,7 @@ export const WRITE_UPS: Record<WriteUpCategory, WriteUp[]> = {
     { top: "RED BANDANA", bottom: "RARE ENERGY" },
     { top: "GOLD BANDANA", bottom: "LEGENDARY TINY" },
     { top: "HALO ON", bottom: "WORRIES OFF" },
-    { top: "7,777 TINY SKULLS", bottom: "ENDLESS PERSONALITIES" },
+    { top: "3,333 3D CHARACTERS", bottom: "EACH WITH ITS OWN UNIQUE RARITY" },
     { top: "CHUNKY PIXELS", bottom: "HIGH ATTITUDE" },
     { top: "THE JACKET ALONE", bottom: "CLEARS YOUR WHOLE FEED" },
     { top: "A NEW WORLD OF ART", bottom: "COMING TO ROBINHOOD" },
