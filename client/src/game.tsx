@@ -335,6 +335,29 @@ export function PixelPopPanic() {
     return initial;
   });
 
+  // Always save progress: flush on every change and when leaving page.
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(progressKey(), JSON.stringify(progress));
+      window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    } catch { /* storage unavailable */ }
+  }, [progress]);
+
+  useEffect(() => {
+    const flush = () => {
+      try {
+        window.localStorage.setItem(progressKey(), JSON.stringify(progress));
+        window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+      } catch { /* ignore */ }
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flush);
+    };
+  }, [progress]);
+
   useEffect(() => {
     const onHandle = (event: Event) => {
       setHandle(String((event as CustomEvent).detail ?? ""));
