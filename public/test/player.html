@@ -290,32 +290,32 @@ function spokenName(info,fallback){
 }
 function displayName(info,fallback){return info?(info.username||info.ens||info.walletShort||''):fallback||'';}
 var OWNER_JOKES=[
- 'Do you want to sell me? I know, it is the only thing you are good at.',
- 'Checking the floor again? Careful, I may start charging rent.',
- 'You hold the keys, yet somehow I do all the talking.',
- 'No two alike, and you chose the one with main character energy.',
- 'I have stood perfectly still all day. Exhausting work, honestly.',
- 'You could flip me, but then who would judge your other purchases?',
- 'I am not saying I am your best decision. The evidence, however, is strong.',
- 'Treat me well and I will sing. Treat me badly and I will sing louder.'
+ 'Do you want to sell me? I know you well.',
+ 'You check the floor a lot. I may charge rent.',
+ 'You hold me. I do the talking.',
+ 'You picked a star. Good choice.',
+ 'I stood still all day. Hard work.',
+ 'Flip me? Then who will sing for you?',
+ 'I may be your best buy.',
+ 'Be kind. I will sing soft. Be mean. I will sing loud.'
 ];
 var VISITOR_JOKES=[
- 'Staring is free. Taking me home is where it gets serious.',
- 'I belong to someone else, but I will allow the admiration.',
- 'You have excellent taste. Shame about the timing.',
- 'Careful, keep looking and my owner may raise the price.',
- 'I am taken, but I still appreciate a respectful audience.',
- 'You came for the art. The personality is a bonus.',
- 'No pressure, but I do look rather good in a wallet.',
- 'Admire responsibly. I tend to have that effect on people.'
+ 'Look is free. Buy is not.',
+ 'I am not yours. But you can look.',
+ 'Good taste. Bad timing.',
+ 'Keep looking. My price may rise.',
+ 'I am taken. Thanks for looking.',
+ 'You came for art. You got a friend too.',
+ 'I look good in a wallet.',
+ 'Look with care. I am cute.'
 ];
 var UNKNOWN_JOKES=[
- 'A mystery visitor. Intriguing, slightly dramatic, but intriguing.',
- 'I cannot see your wallet from here, so I will judge only your taste. Excellent, so far.',
- 'Connect a wallet and I will greet you by name.',
- 'No name yet? Very well, I shall call you the curious one.',
- 'You arrived anonymously. Bold. I respect it.',
- 'Connect a wallet and I will make this greeting personal.'
+ 'Who are you? I like a mystery.',
+ 'I can not see your name. Your taste is good.',
+ 'Link your wallet. I will say your name.',
+ 'No name yet? I will call you Friend.',
+ 'You came in secret. Bold move.',
+ 'Link your wallet. Let us talk.'
 ];
 var currentJoke=null;
 function nextJoke(){
@@ -323,14 +323,14 @@ function nextJoke(){
   jokeIdx=(jokeIdx+1)%list.length;currentJoke=list[jokeIdx];return currentJoke;
 }
 var ABILITY_LINES=[
- 'I can dance, wave, spin, sing you a lullaby, change my outfit, change my background, tell jokes, and talk with you. What sounds good?',
- 'Fancy a performance? I can dance or sing. Fancy a new look? I can change my outfit and background. Or just talk to me.',
- 'Here is what I do best. I dance, I sing, I spin, I joke, and I hold a conversation. Choose one, or surprise me.',
- 'I am more than a pretty face. Ask me to dance, sing, wave, or spin. I can also change my look and chat for a while.',
- 'We could dance, hear a lullaby, change my outfit, move to a new background, or simply talk. What are you in the mood for?',
- 'Just talk to me. I can perform, sing, joke, change my style, and answer back.',
- 'My talents include dancing, singing, spinning, joking, outfit changes, background changes, and conversation. Pick your favourite.',
- 'Want fun or calm? I can dance and joke for fun, or sing a lullaby for calm. I can also change my look while we talk.'
+ 'I can dance, sing, spin, and wave. What do you want?',
+ 'Ask me to dance or sing. Or talk to me.',
+ 'I can joke and talk. I can change my look too.',
+ 'Want fun? Dance. Want calm? Sing. You pick.',
+ 'I can change my clothes and my background.',
+ 'Talk to me. Say dance, sing, or joke.',
+ 'Pick one. Dance, sing, spin, or talk.',
+ 'I can perform for you. What do you want?'
 ];
 var abilityIdx=-1,lastAbilityAt=0;
 function nextAbilityLine(){
@@ -348,12 +348,12 @@ function greetingText(spoken,joke,includeAbilities){joke=joke||nextJoke();var ab
   var who=viewerInfo?spokenName(viewerInfo):'';
   var ownerWho=ownerInfo?spokenName(ownerInfo):spokenName(null,owner);
   if(viewerInfo&&isOwner===true)
-    return 'Hello '+who+', I am '+lookName+', your Miniature. What do you want to do today?'+abilities+' '+joke;
+    return 'Hello '+who+', I am '+lookName+'. I am yours. What do you want?'+abilities+' '+joke;
   if(viewerInfo&&isOwner===false)
-    return 'Hello '+who+', I am '+lookName+'. '+(ownerWho?('I belong to '+ownerWho+', '):'')+'but you can still play with me. What do you want to do today?'+abilities+' '+joke;
+    return 'Hello '+who+', I am '+lookName+'. '+(ownerWho?('I belong to '+ownerWho+', '):'')+'You can play with me. What do you want?'+abilities+' '+joke;
   if(viewerInfo)
-    return 'Hello '+who+', I am '+lookName+'. What do you want to do today?'+abilities+' '+joke;
-  return 'Hello, I am '+lookName+', Miniatures number '+token+'. What do you want to do today?'+abilities+' '+joke;
+    return 'Hello '+who+', I am '+lookName+'. What do you want?'+abilities+' '+joke;
+  return 'Hello, I am '+lookName+', Number '+token+'. What do you want?'+abilities+' '+joke;
 }
 function hello(speak,after,includeAbilities){
   if(!speak)return;
@@ -422,19 +422,19 @@ function run(dur,fn){
   animId=requestAnimationFrame(frame);
 }
 function dance(after){
-  say('Dancing for you!',after);var o=orbit();
+  say('I dance for you.',after);var o=orbit();
   run(3400,function(p){var t=p*Math.PI*8;
     wrap.style.transform='translateY('+(-Math.abs(Math.sin(t))*46)+'px) rotate('+(Math.sin(t)*9)+'deg) scale('+(1+Math.abs(Math.sin(t))*.07)+','+(1-Math.abs(Math.cos(t))*.05)+')';
     setOrbit({theta:o.theta+Math.sin(t*.5)*.55,phi:o.phi+Math.sin(t)*.07,radius:o.radius});});
 }
 function wave(silent,after){
-  if(!silent)say('Hello hello, I see you!',after);var o=orbit();
+  if(!silent)say('Hello. I see you.',after);var o=orbit();
   run(3000,function(p){var t=p*Math.PI*6;
     wrap.style.transform='rotate('+(Math.sin(t)*11)+'deg) translateY('+(-Math.abs(Math.sin(t))*16)+'px) scale(1.06)';
     setOrbit({theta:o.theta+Math.sin(t)*.35,phi:o.phi,radius:o.radius*.92});});
 }
 function spin(after){
-  say('Spinning, watch me go!',after);var o=orbit();
+  say('I spin. Watch me.',after);var o=orbit();
   run(2000,function(p){var e=1-Math.pow(1-p,3);
     wrap.style.transform='scale('+(1+Math.sin(p*Math.PI)*.12)+') translateY('+(-Math.sin(p*Math.PI)*30)+'px)';
     setOrbit({theta:o.theta+e*Math.PI*4,phi:o.phi,radius:o.radius});});
@@ -447,11 +447,11 @@ function notes(){
     setTimeout(function(){n.remove();},2700);},i*260);})(i);}
 }
 var jingles=[
- {name:'Sleepy Skull Shuffle',lyric:'Sleepy skull, close your eyes, dreams are minting in the skies. No gas fees in dreamland tonight, sleep well and hold on tight.',mel:[523,659,784,659,587,523,440,523,587,659,523,440],type:'triangle',step:.38},
- {name:'Pipe Dream Lullaby',lyric:'Little Miniature, snore snore snore, dreaming of traits never seen before. Cowboy hat or golden crown, sleep now, do not frown.',mel:[440,523,659,523,587,659,784,659,587,523,440,392],type:'sine',step:.42},
- {name:'Whitelist Wiggle',lyric:'Wiggle wiggle, whitelist wiggle, sleep and dream and do not giggle. Quests are done, XP is bright, Miniature guards you all night.',mel:[659,784,880,784,659,587,659,784,659,587,523,587],type:'square',step:.3},
- {name:'Robinhood Rockabye',lyric:'Rockabye Miniature, on Robinhood chain, dancing in sunshine, dancing in rain. Sold or held, I know your name, wake up and play the game.',mel:[392,440,523,587,659,587,523,440,392,440,523,392],type:'triangle',step:.4},
- {name:'No Two Alike Night Song',lyric:'No two alike, that is our song, your Miniature sings all night long. One of one in your own way, sleep now, shine tomorrow day.',mel:[784,659,587,659,784,880,784,659,587,523,587,659],type:'sine',step:.36}
+ {name:'Sleepy Skull Shuffle',lyric:'Sleep now. Close your eyes. Dream sweet dreams. Sleep well tonight.',mel:[523,659,784,659,587,523,440,523,587,659,523,440],type:'triangle',step:.38},
+ {name:'Pipe Dream Lullaby',lyric:'Sleep now. Dream of hats and crowns. Sleep well. Do not frown.',mel:[440,523,659,523,587,659,784,659,587,523,440,392],type:'sine',step:.42},
+ {name:'Whitelist Wiggle',lyric:'Sleep now. The quest is done. I will guard you all night.',mel:[659,784,880,784,659,587,659,784,659,587,523,587],type:'square',step:.3},
+ {name:'Robinhood Rockabye',lyric:'Sleep now. I know your name. Wake up. Let us play.',mel:[392,440,523,587,659,587,523,440,392,440,523,392],type:'triangle',step:.4},
+ {name:'No Two Alike Night Song',lyric:'No two are the same. I sing for you. Sleep now. Shine tomorrow.',mel:[784,659,587,659,784,880,784,659,587,523,587,659],type:'sine',step:.36}
 ];
 var jingleIdx=-1;
 function sing(after){
@@ -498,7 +498,7 @@ function outfit(after){
     }
   }catch(e){}
   mv.style.filter='saturate('+(visSat+0.15)+') hue-rotate('+((baseHue+outfitIdx*65)%360)+'deg) brightness('+visBright+') contrast('+visContrast+') drop-shadow(0 0 26px '+AURA_COLORS[auraIdx]+'66)';
-  say('New outfit: '+outfitNames[outfitIdx]+'. Same Miniature.',after);
+  say('New clothes. '+outfitNames[outfitIdx]+'. Same me.',after);
   var o=orbit();run(1200,function(p){wrap.style.transform='scale('+(1+Math.sin(p*Math.PI)*.1)+') rotate('+(Math.sin(p*Math.PI*2)*6)+'deg)';
     setOrbit({theta:o.theta+p*Math.PI*2,phi:o.phi,radius:o.radius});});
 }
@@ -512,7 +512,7 @@ var bgIdx=Math.floor(lookP/84)%10;
 function bg(after){
   bgIdx=(bgIdx+1)%bgs.length;stage.style.background=bgs[bgIdx][1];
   document.body.style.background=bgs[bgIdx][1];
-  say('New background: '+bgs[bgIdx][0]+'. Simple spot, different every time.',after);
+  say('New place. '+bgs[bgIdx][0]+'.',after);
 }
 function greet(){
   conversationActive=true;
@@ -563,7 +563,7 @@ function showControls(ms){
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 var micPermissionGranted=false,micRequestPending=false,micRequestPromise=null;
 function micDeniedLine(){
-  return 'I cannot hear you yet. Allow microphone access, then tap the microphone again and I will ask again.';
+  return 'I can not hear you. Allow the mic. Tap mic again.';
 }
 function requestMicrophone(){
   // Enforced on every talk tap: never cache a previous grant as a
@@ -600,7 +600,7 @@ function startListening(){
   requestMicrophone().then(function(ok){
     if(!ok){say(micDeniedLine());return;}
     if(!SR){
-      say('Microphone is allowed, but voice chat is not available in this browser yet. Tap the microphone again and I will keep trying.');
+      say('Mic is on. Voice chat does not work here. Tap mic again.');
       return;
     }
     beginRecognition();
@@ -624,9 +624,9 @@ function beginRecognition(){
       say(micDeniedLine());
     }
     else if(e.error==='no-speech')
-      say('I did not hear anything. Tap the microphone and tell me what you want.',null);
+      say('I heard no words. Tap mic. Talk to me.',null);
     else if(e.error!=='aborted')
-      say('My ears glitched for a moment. Tap the microphone again and I will ask for microphone access again.',null);
+      say('My ears failed. Tap mic again.',null);
     };
   recognition.onend=function(){
     listening=false;document.getElementById('bTalk').classList.remove('listening');showControls();
@@ -642,18 +642,18 @@ function actionDone(){
   speakAbilities(SR?listenIfAvailable:null);
 }
 var CHAT_REPLIES=[
- 'Interesting. I may be small, but I have strong opinions about that.',
- 'Noted. Between us, that is exactly the kind of thing a Miniature remembers.',
- 'Bold take. I respect it, even if my pipe disagrees.',
- 'That deserves a dance break, but first, tell me more.',
- 'I see. No two alike, and apparently no two opinions alike either.',
- 'Fair enough. I shall add that to my collection of human mysteries.'
+ 'I hear you. Tell me more.',
+ 'Good point. I like that.',
+ 'Bold words. I respect that.',
+ 'Nice. Now tell me more.',
+ 'I see. We are not the same.',
+ 'Fair. I will remember that.'
 ];
 function handleCommand(raw){
   var t=(' '+String(raw||'').toLowerCase()+' ');
   if(/\b(bye|goodbye|see you|stop|quiet)\b/.test(t)){
     conversationActive=false;
-    say('Goodbye for now. Tap the art whenever you want me back.');return;
+    say('Bye for now. Tap me to talk again.');return;
   }
   if(/\b(dance|dancing|move)\b/.test(t)){dance(followUp);return;}
   if(/\b(sing|song|lullaby|music)\b/.test(t)){sing(followUp);return;}
@@ -663,33 +663,33 @@ function handleCommand(raw){
   if(/\b(outfit|clothes|clothing|dress|wear)\b/.test(t)){outfit(followUp);return;}
   if(/\b(background|wall|scene|spot)\b/.test(t)){bg(followUp);return;}
   if(/\b(who are you|your name|name)\b/.test(t)){
-    say('I am '+lookName+', a '+lookVariant[1]+' Miniature. No two alike, and this look is mine alone.',followUp);return;
+    say('I am '+lookName+', a '+lookVariant[1]+'. No two are the same.',followUp);return;
   }
   if(/\b(owner|owns|belong|whose)\b/.test(t)){
     var ow=ownerInfo?spokenName(ownerInfo):spokenName(null,owner);
-    say(ow?('I belong to '+ow+'. A person of excellent taste, naturally.'):'My owner has not set a name yet, so I remain a little mysterious.',followUp);return;
+    say(ow?('I belong to '+ow+'. Good taste.'):'My owner has no name yet.',followUp);return;
   }
   if(/\b(sell|floor|price|buy|list)\b/.test(t)){
-    say('Sell me? Careful. I have a singing career and a very loyal fan base of one.',followUp);return;
+    say('Sell me? Who will sing for you?',followUp);return;
   }
   if(/\b(rarity|rare|rank|trait|traits)\b/.test(t)){
-    say('My rank and traits live below in the details. Between us, personality is my rarest trait.',followUp);return;
+    say('My rank is below. My best trait is my voice.',followUp);return;
   }
   if(/\b(how are you|feeling)\b/.test(t)){
-    say('Small, sharp, and ready to perform. How are you?',followUp);return;
+    say('I am small and happy. How are you?',followUp);return;
   }
   if(/\b(love|like you|cute|beautiful|handsome)\b/.test(t)){
-    say('Flattery will get you a dance. Keep it coming.',followUp);return;
+    say('Sweet words. I will dance.',followUp);return;
   }
   if(/\b(help|what can you do|options)\b/.test(t)){
     say(nextAbilityLine(),followUp);return;
   }
-  if(/\b(thank|thanks)\b/.test(t)){say('Anytime. That is what a Miniature is for.',followUp);return;}
+  if(/\b(thank|thanks)\b/.test(t)){say('Any time. I am here for you.',followUp);return;}
   replyIdx=(replyIdx+1)%CHAT_REPLIES.length;
   say(CHAT_REPLIES[replyIdx],followUp);
 }
 function talk(){
-  if(listening){stopListening();conversationActive=false;say('Alright, I will stop listening. Tap me when you want to talk.');return;}
+  if(listening){stopListening();conversationActive=false;say('Okay. I stop now. Tap me to talk.');return;}
   conversationActive=true;spokenGreeting=true;showControls(12000);
   // Talk tap explicitly requests microphone access first, then the
   // character greets and recognition starts listening for the reply.
@@ -699,11 +699,11 @@ function talk(){
       return;
     }
     if(!SR){
-      say('Microphone is on, but voice chat is not available in this browser yet. Tap me again and I will still dance, sing, and perform for you.');
+      say('Mic is on. Voice chat does not work here. Tap me. I can dance and sing.');
       return;
     }
     var who=viewerInfo?spokenName(viewerInfo):'';
-    say((who?('Hello '+who+'. '):'Hello. ')+'I am '+lookName+'. What do you want to do today? '+nextAbilityLine(),startListening);
+    say((who?('Hello '+who+'. '):'Hello. ')+'I am '+lookName+'. What do you want? '+nextAbilityLine(),startListening);
   });
 }
 
@@ -749,7 +749,7 @@ document.addEventListener('pointerup',function(e){
   unlockAudio();
   conversationActive=true;
   wave(true);
-  if(listening){stopListening();say('Alright, I will stop listening. Tap me when you want to talk.');return;}
+  if(listening){stopListening();say('Okay. I stop now. Tap me to talk.');return;}
   if(!spokenGreeting){hello(true,listenIfAvailable,true);return;}
   speakAbilities(SR?listenIfAvailable:null);
 },true);
