@@ -75,23 +75,32 @@ function spokenName(info,fallback){
 }
 function displayName(info,fallback){return info?(info.username||info.ens||info.walletShort||''):fallback||'';}
 var OWNER_JOKES=[
- 'Do you want to sell me? I know that is the only thing you are good at.',
- 'Checking my floor price again? I am priceless and you know it.',
- 'You own me, but let us be honest, I run this wallet now.',
- 'No two alike, and you picked the best looking one. Obviously.',
- 'Feed me attention or I will sing lullabies at 3 in the morning.'
+ 'Do you want to sell me? I know, it is the only thing you are good at.',
+ 'Checking the floor again? Careful, I may start charging rent.',
+ 'You hold the keys, yet somehow I do all the talking.',
+ 'No two alike, and you chose the one with main character energy.',
+ 'I have stood perfectly still all day. Exhausting work, honestly.',
+ 'You could flip me, but then who would judge your other purchases?',
+ 'I am not saying I am your best decision. The evidence, however, is strong.',
+ 'Treat me well and I will sing. Treat me badly and I will sing louder.'
 ];
 var VISITOR_JOKES=[
- 'Careful, staring is free. Adopting me is the expensive part.',
- 'I am not yours yet, but I can see you thinking about it.',
- 'My owner gets jealous when you look at me like that.',
- 'Window shopping again? I respect the hustle.',
- 'You came for the art and stayed for the personality. Classic.'
+ 'Staring is free. Taking me home is where it gets serious.',
+ 'I belong to someone else, but I will allow the admiration.',
+ 'You have excellent taste. Shame about the timing.',
+ 'Careful, keep looking and my owner may raise the price.',
+ 'I am taken, but I still appreciate a respectful audience.',
+ 'You came for the art. The personality is a bonus.',
+ 'No pressure, but I do look rather good in a wallet.',
+ 'Admire responsibly. I tend to have that effect on people.'
 ];
 var UNKNOWN_JOKES=[
- 'I cannot see your wallet from here, but I like your energy.',
- 'Mystery visitor. Very mysterious. Very main character.',
- 'Tap the chat bubble and connect, so I can say your name properly.'
+ 'A mystery visitor. Intriguing, slightly dramatic, but intriguing.',
+ 'I cannot see your wallet from here, so I will judge only your taste. Excellent, so far.',
+ 'Tap the chat bubble and connect, and I will greet you by name.',
+ 'No name yet? Very well, I shall call you the curious one.',
+ 'You arrived anonymously. Bold. I respect it.',
+ 'Connect a wallet and I will make this greeting personal.'
 ];
 var currentJoke=null;
 function nextJoke(){
