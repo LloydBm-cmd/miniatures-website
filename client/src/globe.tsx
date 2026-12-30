@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { ART_STYLES } from "./studio";
+import { ART_STYLES } from "./art-styles";
 
 type Tile = {
   key: string;

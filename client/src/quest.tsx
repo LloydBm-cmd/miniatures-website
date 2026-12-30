@@ -108,8 +108,8 @@ export function Quest({ onToggle }: { done: QuestState; onToggle: (id: string, v
         <h3 className="font-pixel text-[11px] text-[var(--accent)]">STEP 1 · REGISTER HANDLE + WALLET</h3>
         <p className="text-sm text-[var(--dim)]">One X handle is bound to one EVM wallet. The same pair must be used for every mission and your whitelist application. A handle or wallet already bound to a different partner is rejected.</p>
         <div className="grid gap-2 sm:grid-cols-2">
-          <input id="quest-handle" value={handle} onChange={e => setHandle(e.target.value)} placeholder="your X handle" autoComplete="username" maxLength={25} className="border-2 border-[var(--border)] bg-black px-3 py-2.5 font-semibold" />
-          <input id="quest-wallet" value={wallet} onChange={e => setWallet(e.target.value)} placeholder="0x wallet address" autoComplete="off" spellCheck={false} maxLength={42} className="border-2 border-[var(--border)] bg-black px-3 py-2.5 font-semibold" />
+          <label className="grid gap-1 text-sm font-bold">X handle<input id="quest-handle" inputMode="text" autoCapitalize="none" spellCheck={false} value={handle} onChange={e => setHandle(e.target.value)} placeholder="your X handle" autoComplete="username" maxLength={25} className="border-2 border-[var(--border)] bg-black px-3 py-2.5 font-semibold" /></label>
+          <label className="grid gap-1 text-sm font-bold">EVM wallet<input id="quest-wallet" inputMode="text" autoCapitalize="none" value={wallet} onChange={e => setWallet(e.target.value)} placeholder="0x wallet address" autoComplete="off" spellCheck={false} maxLength={42} className="border-2 border-[var(--border)] bg-black px-3 py-2.5 font-semibold" /></label>
         </div>
         <HumanCheck idPrefix="quest" refreshKey={humanRefresh} onProof={setProof} />
         <div><button type="submit" className="pixel-btn bg-[var(--accent)] px-4 py-2.5 font-pixel text-[10px] text-[var(--accent-ink)]">SAVE + CHECK MY STATUS</button></div>
@@ -147,7 +147,7 @@ export function Quest({ onToggle }: { done: QuestState; onToggle: (id: string, v
                 </div>
                 <form className="mt-4 grid gap-2" onSubmit={e => { e.preventDefault(); void submit(task); }}>
                   <label htmlFor={`proof-${task.id}`} className="text-sm font-bold">{task.proofLabel}</label>
-                  <input id={`proof-${task.id}`} value={proofs[task.id] ?? ""} onChange={e => setProofs(p => ({ ...p, [task.id]: e.target.value }))} placeholder={task.placeholder} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300} className="w-full border-2 border-[var(--border)] bg-black px-3 py-2.5 font-semibold placeholder:text-[var(--dim)]" />
+                  <input id={`proof-${task.id}`} type="url" inputMode="url" value={proofs[task.id] ?? ""} onChange={e => setProofs(p => ({ ...p, [task.id]: e.target.value }))} placeholder={task.placeholder} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={300} className="w-full border-2 border-[var(--border)] bg-black px-3 py-2.5 font-semibold placeholder:text-[var(--dim)]" />
                   <p className="text-xs text-[var(--dim)]">{task.proofHint}</p>
                   <div><button type="submit" disabled={busy === task.id || !identityReady} className="pixel-btn bg-[var(--accent)] px-4 py-2.5 font-pixel text-[10px] text-[var(--accent-ink)] disabled:opacity-50">{busy === task.id ? "SUBMITTING" : "SUBMIT PROOF FOR REVIEW"}</button></div>
                   {messages[task.id] && <p role="status" className="text-sm font-semibold text-[var(--accent)]">{messages[task.id]}</p>}

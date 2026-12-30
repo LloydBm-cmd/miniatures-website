@@ -23,7 +23,7 @@ verified, not guaranteed yet.
 
 ## Links
 
-- Website: https://miniatures-website.pages.dev
+- Website: https://miniaturearts.xyz
 - X: https://x.com/MiniaturesRh
 - Contact: message @Llord_boomer on X or email miniaturepixels0@gmail.com
 
@@ -146,7 +146,7 @@ lookups.
   Turnstile when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set
   in the Pages environment (Settings, Variables and secrets; create the
   widget under Turnstile in the Cloudflare dashboard, hostname
-  `miniatures-website.pages.dev`), otherwise the built in fallback: a
+  `miniaturearts.xyz`), otherwise the built in fallback: a
   server issued single use math question, a honeypot field and a
   minimum fill time. Forms never break when Turnstile keys are absent.
   Passing either way returns a 15 minute pass the client reuses, so
@@ -195,7 +195,7 @@ Security, built in:
    Pages environment to switch human verification to Turnstile.
 5. Redeploy: push to `main`, or dashboard, Deployments, Retry deployment.
    Bindings only take effect on a new deployment.
-6. Verify: open `https://miniatures-website.pages.dev/api/health`. It
+6. Verify: open `https://miniaturearts.xyz/api/health`. It
    should return `"ok": true` with `"db": "ok"`.
 
 Local backend testing: `wrangler pages dev` serves the built site plus the
@@ -277,7 +277,7 @@ npm run preview
 
 ## Deploying on Cloudflare Pages
 
-The site lives at https://miniatures-website.pages.dev, deployed from this
+The site lives at https://miniaturearts.xyz, deployed from this
 repository's `main` branch. Build settings: framework preset Vite (or none),
 build command `npm run build`, output directory `dist`. `wrangler.toml`
 declares the same output directory and the D1 binding for the backend;

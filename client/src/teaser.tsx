@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ART_STYLES } from "./studio";
+import { ART_STYLES } from "./art-styles";
 
 /* Pre-reveal teaser stage. Blender prototypes based on the initially
    created Miniature identity, shown only as silhouettes and partial
@@ -46,6 +46,10 @@ export function TeaserStage({
             key={`${shadow.id}-${glimpse ? "glimpse" : "teaser"}`}
             src={glimpse ? shadow.src : shadow.teaser}
             alt=""
+            width={640}
+            height={640}
+            decoding="async"
+            fetchPriority={variant === "hero" ? "high" : "auto"}
             className={`pop-in aspect-square w-full object-cover ${
               variant === "hero" ? "max-h-[520px]" : ""
             }`}
@@ -134,6 +138,9 @@ export function TeaserStage({
               src={style.teaser}
               alt=""
               loading="lazy"
+              decoding="async"
+              width={640}
+              height={640}
               className="aspect-square w-full object-cover"
             />
           </button>
@@ -175,6 +182,9 @@ export function ShadowGrid({ onPick }: { onPick: (index: number) => void }) {
                     : `Silhouette of ${style.name}, unrevealed`
                 }
                 loading="lazy"
+                decoding="async"
+                width={640}
+                height={640}
                 className="aspect-square w-full object-cover"
               />
               <span

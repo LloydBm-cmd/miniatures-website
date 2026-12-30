@@ -1,15 +1,32 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
-import { ART_STYLES, Studio, type Creation } from "./studio";
-import { ArtGlobe } from "./globe";
-import { Quest, type QuestState } from "./quest";
-import { PixelPopPanic } from "./game";
-import { Leaderboard } from "./leaderboard";
-import { Whitelist } from "./whitelist";
+import { ART_STYLES, type Creation } from "./art-styles";
+import type { QuestState } from "./quest";
+
+/* Heavy views load on demand so the landing teaser paints first. */
+const Studio = lazy(() => import("./studio").then((m) => ({ default: m.Studio })));
+const ArtGlobe = lazy(() => import("./globe").then((m) => ({ default: m.ArtGlobe })));
+const Quest = lazy(() => import("./quest").then((m) => ({ default: m.Quest })));
+const PixelPopPanic = lazy(() => import("./game").then((m) => ({ default: m.PixelPopPanic })));
+const Leaderboard = lazy(() => import("./leaderboard").then((m) => ({ default: m.Leaderboard })));
+const Whitelist = lazy(() => import("./whitelist").then((m) => ({ default: m.Whitelist })));
+
+function ViewLoading() {
+  return (
+    <main id="main" className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6" role="status" aria-label="Loading view">
+      <p className="font-pixel text-[11px] text-[var(--accent)]">LOADING THE SHADOWS</p>
+      <div className="mt-5 h-3 w-56 overflow-hidden bg-[var(--surface)]" aria-hidden="true">
+        <div className="h-full w-1/2 animate-pulse bg-[var(--accent)]" />
+      </div>
+    </main>
+  );
+}
 import { HumanGate } from "./human-check";
 import { LivingReveal, ShadowGrid, TeaserStage, TraitVariety } from "./teaser";
 
@@ -208,13 +225,14 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-[var(--accent)] focus:px-4 focus:py-3 focus:font-bold focus:text-black">Skip to content</a>
       <SafeAreaTopScrim backgroundColor="var(--bg)" />
       <Ticker />
       <SiteNav active={view} onNavigate={navigate} />
       <HumanGate />
 
       {view === "home" && (
-        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
           <section className="pt-5 sm:pt-8">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -224,9 +242,9 @@ export function App() {
                 </h1>
                 <p className="mt-2 text-lg font-extrabold">3,333 3D characters. Seven shadows.</p>
               </div>
-              <div className="flex gap-2">
-                <a href="#quest" className="pixel-btn bg-[var(--accent)] px-5 py-4 font-pixel text-[11px] text-[var(--accent-ink)]">QUESTS · 775 XP</a>
-                <a href="#whitelist" className="pixel-btn bg-[var(--cyan)] px-5 py-4 font-pixel text-[11px] text-[#062a33]">WHITELIST</a>
+              <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
+                <a href="#quest" className="pixel-btn bg-[var(--accent)] px-3 py-4 text-center sm:px-5 font-pixel text-[11px] text-[var(--accent-ink)]">QUESTS · 775 XP</a>
+                <a href="#whitelist" className="pixel-btn bg-[var(--cyan)] px-3 py-4 text-center sm:px-5 font-pixel text-[11px] text-[#062a33]">WHITELIST</a>
               </div>
             </div>
             <div className="mt-5"><TeaserStage variant="hero" /></div>
@@ -257,7 +275,7 @@ export function App() {
       )}
 
       {view === "art" && (
-        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
           <section id="art" className="scroll-mt-28 pt-6 sm:pt-10" aria-label="Pre-reveal shadows">
             <p className="inline-flex items-center gap-2 border-2 border-[var(--pink)] bg-[var(--surface)] px-3 py-2 font-pixel text-[10px] leading-relaxed text-[var(--pink)]">
               <span aria-hidden="true" className="blink">▮</span> PRE-REVEAL
@@ -324,38 +342,38 @@ export function App() {
       )}
 
       {view === "globe" && (
-        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
-          <ArtGlobe onPick={useStyleInStudio} />
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
+          <Suspense fallback={<ViewLoading />}><ArtGlobe onPick={useStyleInStudio} /></Suspense>
           <SiteFooter />
         </main>
       )}
 
       {view === "game" && (
-        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
-          <PixelPopPanic />
-          <Leaderboard />
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
+          <Suspense fallback={<ViewLoading />}><PixelPopPanic /></Suspense>
+          <Suspense fallback={<ViewLoading />}><Leaderboard /></Suspense>
           <GameTalk />
           <SiteFooter />
         </main>
       )}
 
       {view === "quest" && (
-        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
-          <Quest done={quest} onToggle={setQuestTask} />
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
+          <Suspense fallback={<ViewLoading />}><Quest done={quest} onToggle={setQuestTask} /></Suspense>
           <SiteFooter />
         </main>
       )}
 
       {view === "whitelist" && (
-        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
-          <Whitelist questDone={quest} />
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
+          <Suspense fallback={<ViewLoading />}><Whitelist questDone={quest} /></Suspense>
           <SiteFooter />
         </main>
       )}
 
       {view === "studio" && (
-        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
-          <Studio artIndex={artIndex} setArtIndex={pickStudioArt} onCreate={handleCreate} />
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 [&>section]:mt-6 sm:[&>section]:mt-10">
+          <Suspense fallback={<ViewLoading />}><Studio artIndex={artIndex} setArtIndex={pickStudioArt} onCreate={handleCreate} /></Suspense>
         {creations.length > 0 && (
           <section className="mt-16" aria-label="Your creations">
             <h2 className="font-display text-2xl leading-tight sm:text-4xl">YOUR CREATIONS</h2>
@@ -396,7 +414,7 @@ export function App() {
       )}
 
       {view === "faq" && (
-        <main className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
         {/* About */}
         <>
           <section className="mt-6 sm:mt-10">
@@ -610,11 +628,11 @@ function SiteFooter() {
       </p>
       <nav aria-label="Footer" className="mt-5 flex flex-wrap gap-x-5 gap-y-1 font-pixel text-[9px] text-[var(--dim)]">
         {NAV_LINKS.map((link) => (
-          <a key={link.id} href={`#${link.id}`} className="py-2 hover:text-[var(--accent)]">
+          <a key={link.id} href={`#${link.id}`} className="inline-flex min-h-11 items-center py-2 hover:text-[var(--accent)]">
             {link.label}
           </a>
         ))}
-        <a href={X_URL} target="_blank" rel="noreferrer" className="py-2 hover:text-[var(--accent)]">X</a>
+        <a href={X_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center py-2 hover:text-[var(--accent)]">X</a>
       </nav>
     </footer>
   );
