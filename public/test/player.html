@@ -5,29 +5,25 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;font-family:system-ui,sans-serif;background:#0b2e1a;color:#fff;text-align:center;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-#stage{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 35%,#2f9e5f,#0b2e1a 72%);transition:background .4s;overflow:hidden}
+body{margin:0;font-family:system-ui,sans-serif;background:#0b2e1a;color:#fff;text-align:center;height:100dvh;overflow:hidden;position:relative}
+#stage{position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,#2f9e5f,#0b2e1a 72%);transition:background .4s;overflow:hidden}
 #wrap{position:absolute;inset:0;will-change:transform}
 model-viewer{width:100%;height:100%;--poster-color:transparent}
 .note{position:absolute;font-size:34px;pointer-events:none;animation:floatUp 2.6s ease-out forwards;text-shadow:0 2px 8px #0008}
 @keyframes floatUp{from{transform:translateY(20px) scale(.7);opacity:0}25%{opacity:1}to{transform:translateY(-150px) scale(1.25) rotate(14deg);opacity:0}}
-#rarity{position:absolute;top:8px;left:8px;z-index:3;background:#000a;border:1px solid #b6ff3c;color:#fff;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:800;text-align:left;line-height:1.35}
-#msg{font-size:18px;font-weight:700;padding:8px 12px 4px;min-height:34px;line-height:1.25}
-#controls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 8px}
-#ownerRow{display:flex;gap:6px;padding:0 8px 8px}
-button,input{padding:11px 8px;border-radius:999px;border:0;font-size:15px;touch-action:manipulation}
-button{background:#b6ff3c;color:#10240f;font-weight:800;cursor:pointer;min-height:46px}
+#msg{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:4;width:min(94%,560px);font-size:15px;font-weight:700;padding:7px 12px;line-height:1.25;background:#0009;border-radius:999px;pointer-events:none}
+#controls{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;z-index:4;display:grid;grid-template-columns:repeat(7,44px);gap:6px;padding:6px;background:#0007;border-radius:999px}
+button{padding:8px;border-radius:999px;border:0;font-size:15px;touch-action:manipulation}
+button{background:#b6ff3c;color:#10240f;font-weight:800;cursor:pointer;width:44px;height:44px;min-height:44px}
 button:active{transform:scale(.94);background:#fff}
-#controls button,#bGreet{display:flex;align-items:center;justify-content:center;padding:8px}
-button svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-input{flex:1;min-width:0;text-align:center}
-.small{opacity:.75;font-size:11px;padding:0 10px 8px;margin:0}
+#controls button{display:flex;align-items:center;justify-content:center;padding:8px}
+button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 </style></head><body>
-<div id="stage"><div id="rarity">TEST rarity...</div><div id="wrap">
+<div id="stage"><div id="wrap">
 <model-viewer id="mv" src="https://miniaturearts.xyz/test/miniature-blue-cap-test.glb"
  poster="https://miniaturearts.xyz/test/miniature-blue-cap-poster.png"
  alt="Miniature blue face cap 3D character" camera-controls
- shadow-intensity="1" environment-image="neutral" exposure="1.05"></model-viewer>
+ shadow-intensity="1" environment-image="neutral" exposure="1.05" camera-orbit="0deg 78deg 2.05m" field-of-view="26deg" min-field-of-view="18deg" max-field-of-view="45deg"></model-viewer>
 </div></div>
 <div id="msg">Loading your Miniature...</div>
 <div id="controls">
@@ -37,16 +33,11 @@ input{flex:1;min-width:0;text-align:center}
 <button id="bSing" type="button" aria-label="Sing lullaby" title="Sing lullaby"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V6l10-2v11"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/></svg></button>
 <button id="bOutfit" type="button" aria-label="Change outfit" title="Change outfit"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4L3 8l3 3 2-1v10h8V10l2 1 3-3-5-4a4 4 0 01-8 0z"/></svg></button>
 <button id="bBg" type="button" aria-label="Change background" title="Change background"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></button>
-</div>
-<div id="ownerRow">
-<input id="owner" placeholder="Owner OpenSea username" aria-label="Owner OpenSea username">
 <button id="bGreet" type="button" aria-label="Greet me" title="Greet me"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg></button>
 </div>
-<p class="small">Drag to rotate. Tap a button and watch me move. Final reveal after mint out.</p>
 <script>
 var q=new URLSearchParams(location.search), token=q.get('token')||'1';
 var owner=q.get('owner')||'';
-try{owner=owner||localStorage.getItem('mini-owner')||'';}catch(e){}
 var mv=document.getElementById('mv'),msg=document.getElementById('msg'),stage=document.getElementById('stage'),wrap=document.getElementById('wrap');
 var animId=null,audioCtx=null,origColors=null;
 function say(t,speak){
@@ -64,19 +55,9 @@ function spokenOwner(){
 }
 function hello(){say(owner?('Hello '+owner+', I am Miniatures #'+token+'. What do you want me to do?'):('Hello, I am Miniatures #'+token+'. What do you want me to do?'));}
 hello();
-(function(){
-  var AURAS=['Green energy','Gold glow','Purple haze','Cyan spark','Sunset flare','Moonlight','Rainbow pulse','Shadow smoke'];
-  function score(id){return 465+10+((Math.imul(id,2654435761)>>>0)%191);}
-  var id=parseInt(token,10)||1,sc=score(id),rank=1;
-  for(var i=1;i<=178;i++){if(i!==id&&(score(i)>sc||(score(i)===sc&&i<id)))rank++;}
-  var tier=rank<=9?'Legendary':rank<=27?'Epic':rank<=71?'Rare':'Common';
-  var aura=AURAS[(Math.imul(id,2654435761)>>>0)%AURAS.length];
-  document.getElementById('rarity').innerHTML='TEST Rank #'+rank+' / 178<br>'+tier+' (TEST) · Score '+sc+'<br>Blue cap · Glowing eyes · Pipe<br>'+aura+' aura (TEST)';
-})();
-fetch('https://api.opensea.io/api/v2/chain/robinhood/contract/0xbfbcb32320e5b713d3d4bc8ab54d82f388be6129/nfts/'+token)
+fetch('https://miniaturearts.xyz/test/owner?token='+encodeURIComponent(token))
  .then(function(r){return r.ok?r.json():null;})
- .then(function(d){var o=d&&d.nft&&d.nft.owners&&d.nft.owners[0]&&d.nft.owners[0].address;
-   if(o&&!owner){owner=o.slice(0,6)+'...'+o.slice(-4);hello();}})
+ .then(function(d){if(d&&!owner){owner=d.username||d.walletShort||'';if(owner)hello();}})
  .catch(function(){});
 function stopAnim(){if(animId)cancelAnimationFrame(animId);animId=null;wrap.style.transform='';}
 function orbit(){try{var o=mv.getCameraOrbit();return{theta:o.theta,phi:o.phi,radius:o.radius};}catch(e){return{theta:0,phi:1.35,radius:2.6};}}
@@ -180,10 +161,8 @@ function bg(){
   say('New background: '+bgs[bgIdx][0]+'. Simple spot, different every time.',true);
 }
 function greet(){
-  var v=document.getElementById('owner').value.trim();if(v)owner=v;
-  if(owner){try{localStorage.setItem('mini-owner',owner);}catch(e){}}
   if(owner){msg.textContent='Hello '+owner+', I am yours now. What do you want me to do?';say('Hello '+spokenOwner()+', I am yours now. What do you want me to do?',true);msg.textContent='Hello '+owner+', I am yours now. What do you want me to do?';wave(true);}
-  else say('Type your OpenSea username, then tap Greet me.',true);
+  else say('Finding my owner onchain, one moment.',true);
 }
 document.getElementById('bDance').addEventListener('click',dance);
 document.getElementById('bWave').addEventListener('click',wave);

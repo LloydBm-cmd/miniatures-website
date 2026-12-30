@@ -57,9 +57,57 @@ const HEADERS = {
   "X-Content-Type-Options": "nosniff",
 };
 
+const TEST_CONTRACT = "0xbfbcb32320e5b713d3d4bc8ab54d82f388be6129";
+
+// Auto-detect current owner onchain (ownerOf) so the player never asks the
+// viewer to type a username. OpenSea username lookup needs an API key
+// (api.opensea.io returns 401 without one); if OPENSEA_API_KEY is set as a
+// Pages secret it is used, otherwise the shortened wallet is returned.
+async function ownerLookup(tokenId: number, apiKey?: string) {
+  const data =
+    "0x6352211e" + tokenId.toString(16).padStart(64, "0");
+  const rpc = await fetch("https://rpc.mainnet.chain.robinhood.com", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "eth_call",
+      params: [{ to: TEST_CONTRACT, data }, "latest"],
+    }),
+  });
+  const rpcJson = (await rpc.json().catch(() => null)) as {
+    result?: string;
+  } | null;
+  const result = rpcJson?.result;
+  if (!result || result.length < 42) return null;
+  const wallet = "0x" + result.slice(-40);
+  let username: string | null = null;
+  if (apiKey) {
+    try {
+      const acct = await fetch(
+        `https://api.opensea.io/api/v2/accounts/${wallet}`,
+        { headers: { "x-api-key": apiKey, accept: "application/json" } },
+      );
+      if (acct.ok) {
+        const acctJson = (await acct.json()) as { username?: string };
+        username = acctJson.username || null;
+      }
+    } catch {
+      username = null;
+    }
+  }
+  return {
+    wallet,
+    walletShort: `${wallet.slice(0, 6)}...${wallet.slice(-4)}`,
+    username,
+  };
+}
+
 export async function onRequestGet(context: {
   params: { file?: string | string[] };
   request: Request;
+  env?: { OPENSEA_API_KEY?: string };
 }): Promise<Response> {
   const file = Array.isArray(context.params.file)
     ? context.params.file.join("/")
@@ -93,6 +141,21 @@ export async function onRequestGet(context: {
   if (file === "player.html") {
     return new Response(PLAYER_HTML, {
       headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" },
+    });
+  }
+  if (file === "owner") {
+    const tokenId = Number.parseInt(
+      new URL(context.request.url).searchParams.get("token") || "",
+      10,
+    );
+    const owner =
+      Number.isInteger(tokenId) && tokenId > 0
+        ? await ownerLookup(tokenId, context.env?.OPENSEA_API_KEY).catch(
+            () => null,
+          )
+        : null;
+    return Response.json(owner ?? { wallet: null, walletShort: null, username: null }, {
+      headers: { ...HEADERS, "Cache-Control": "public, max-age=60" },
     });
   }
   const tokenMatch = file?.match(/^(\d+)(\.json)?$/);
