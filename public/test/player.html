@@ -7,7 +7,14 @@
 html,body{height:100%}
 body{margin:0;font-family:system-ui,sans-serif;background:#0b2e1a;color:#fff;text-align:center;height:100dvh;overflow:hidden;position:relative}
 #stage{position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,#2f9e5f,#0b2e1a 72%);transition:background .4s;overflow:hidden}
-#wrap{position:absolute;inset:0;will-change:transform}
+#wrap{position:absolute;inset:0;will-change:transform;z-index:2}
+#aura{position:absolute;left:50%;top:46%;width:74vmin;height:74vmin;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:1;animation:auraPulse 3.2s ease-in-out infinite}
+@keyframes auraPulse{0%,100%{opacity:.75}50%{opacity:1}}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.5}
+#signs{position:absolute;inset:0;pointer-events:none;z-index:3}
+.sign{position:absolute;filter:drop-shadow(0 3px 8px #0009);animation:signFloat 3.6s ease-in-out infinite}
+@keyframes signFloat{0%,100%{margin-top:0}50%{margin-top:-9px}}
+.sign svg{width:100%;height:100%;display:block}
 model-viewer{width:100%;height:100%;--poster-color:transparent}
 .note{position:absolute;font-size:34px;pointer-events:none;animation:floatUp 2.6s ease-out forwards;text-shadow:0 2px 8px #0008}
 @keyframes floatUp{from{transform:translateY(20px) scale(.7);opacity:0}25%{opacity:1}to{transform:translateY(-150px) scale(1.25) rotate(14deg);opacity:0}}
@@ -21,11 +28,11 @@ button.listening{background:#fff;animation:micPulse 1s ease-in-out infinite}
 @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 #b6ff3caa}50%{box-shadow:0 0 0 10px #b6ff3c00}}
 button svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 </style></head><body>
-<div id="stage"><div id="wrap">
+<div id="stage"><div id="fx"></div><div id="aura"></div><div id="wrap">
 <model-viewer id="mv"
  alt="Miniature blue face cap 3D character" camera-controls
  shadow-intensity="1" environment-image="neutral" exposure="1.05" camera-orbit="0deg 78deg 2.05m" field-of-view="26deg" min-field-of-view="18deg" max-field-of-view="45deg"></model-viewer>
-</div></div>
+</div><div id="signs"></div></div>
 <div id="controls">
 <button id="bDance" type="button" aria-label="Dance"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="13" cy="4" r="2"/><path d="M13 7l-3 4 3 3-1 6M10 11l-4 2M13 14l4 3M5 4v5M3 6h4"/></svg></button>
 <button id="bWave" type="button" aria-label="Wave"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 12V6a1.5 1.5 0 013 0v5V4a1.5 1.5 0 013 0v7V5a1.5 1.5 0 013 0v8c0 5-3 8-7 8s-6-2-7.5-6L2 10c-.3-1.4 1.5-2.3 2.5-1.2L6 11V7a1.5 1.5 0 013 0"/></svg></button>
@@ -59,7 +66,82 @@ mv.poster="https://miniaturearts.xyz/test/poster-"+lookVariant[0]+".jpg";
 mv.alt="Miniature "+lookVariant[1]+" 3D character";
 stage.style.background=lookBg[1];document.body.style.background=lookBg[1];
 var baseHue=lookColor[1];
-mv.style.filter=baseHue?("saturate(1.35) hue-rotate("+baseHue+"deg)"):"saturate(1.1)";
+// Obvious per-token visual identity: scale, tilt, camera pose, aura glow,
+// background pattern, accessory signs and material tint all vary by token.
+var AURA_COLORS=["#39ff6a","#ffd23c","#a855f7","#22d3ee","#ff7a3c","#c7d2fe","#ff4fd8","#94a3b8"];
+var TINTS=[[0.25,0.95,0.45],[0.95,0.25,0.35],[0.55,0.3,0.95],[0.3,0.85,0.95],[0.98,0.55,0.2],[0.98,0.8,0.25],[0.2,0.35,0.95],[0.98,0.3,0.7],[0.65,0.98,0.2],[0.15,0.8,0.7],[0.6,0.15,0.3],[0.85,0.88,0.92]];
+var colorIdx=Math.floor(lookP/7)%12,auraIdx=Math.floor(lookP/840)%8;
+var visScale=0.92+((lookP*7)%9)*0.025;
+var visTilt=((lookP*11)%11)-5;
+var visTheta=-28+((lookP*17)%15)*4;
+var visPhi=68+((lookP*19)%9)*2.5;
+var visRadius=1.9+((lookP*23)%8)*0.07;
+var visSat=1.08+((lookP*29)%6)*0.11;
+var visBright=0.92+((lookP*31)%5)*0.05;
+var visContrast=1.02+((lookP*37)%4)*0.05;
+var tintStrength=0.2+((lookP*41)%5)*0.08;
+mv.style.filter="saturate("+visSat+") hue-rotate("+baseHue+"deg) brightness("+visBright+") contrast("+visContrast+") drop-shadow(0 0 26px "+AURA_COLORS[auraIdx]+"66)";
+mv.style.transform="scale("+visScale+") rotate("+visTilt+"deg)";
+mv.cameraOrbit=visTheta+"deg "+visPhi+"deg "+visRadius+"m";
+mv.fieldOfView=(23+((lookP*43)%5)*2)+"deg";
+var auraEl=document.getElementById('aura');
+auraEl.style.background="radial-gradient(circle,"+AURA_COLORS[auraIdx]+"55 0%,"+AURA_COLORS[auraIdx]+"2e 42%,transparent 70%)";
+auraEl.style.boxShadow="inset 0 0 0 "+(2+(lookP%4))+"px "+AURA_COLORS[auraIdx]+"88,0 0 70px "+AURA_COLORS[auraIdx]+"55";
+auraEl.style.width=(62+((lookP*47)%5)*7)+"vmin";
+auraEl.style.height=auraEl.style.width;
+// Background pattern overlay, simple and calm, different per token.
+var PATTERNS=[
+ "radial-gradient(circle at 22% 24%,#ffffff2e 0 26px,transparent 27px),radial-gradient(circle at 80% 70%,#ffffff22 0 38px,transparent 39px)",
+ "repeating-radial-gradient(circle at 50% 42%,transparent 0 44px,#ffffff18 45px 47px)",
+ "repeating-linear-gradient(45deg,transparent 0 34px,#ffffff14 35px 37px)",
+ "radial-gradient(circle,#ffffff26 2.5px,transparent 3.5px)",
+ "repeating-linear-gradient(0deg,transparent 0 46px,#00000022 47px 49px),repeating-linear-gradient(90deg,transparent 0 46px,#00000022 47px 49px)",
+ "conic-gradient(from 20deg at 50% 42%,#ffffff1c 0 14deg,transparent 14deg 42deg,#ffffff1c 42deg 56deg,transparent 56deg 84deg,#ffffff1c 84deg 98deg,transparent 98deg 126deg,#ffffff1c 126deg 140deg,transparent 140deg 360deg)"
+];
+var fxEl=document.getElementById('fx');
+fxEl.style.background=PATTERNS[(lookP*37)%6];
+if((lookP*37)%6===3)fxEl.style.backgroundSize="34px 34px";
+// Accessory overlay signs: icon symbols at the edges, never covering the art.
+var SIGN_PATHS={
+ star:'<path d="M12 2l2.9 6.6L22 9.3l-5.3 4.7 1.6 7L12 17.3 5.7 21l1.6-7L2 9.3l7.1-.7z"/>',
+ moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+ bolt:'<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',
+ heart:'<path d="M12 21C6 16.5 3 13 3 9.3A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 9 3.3C21 13 18 16.5 12 21z"/>',
+ crown:'<path d="M3 18l-1-9 6 4 4-7 4 7 6-4-1 9z"/><rect x="3" y="18" width="18" height="2.4"/>',
+ note:'<path d="M9 18V6l10-2v11" fill="none" stroke-width="2.4"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/>',
+ diamond:'<path d="M12 2l7 8-7 12L5 10z"/>',
+ ring:'<circle cx="12" cy="12" r="8" fill="none" stroke-width="3.4"/>',
+ sun:'<circle cx="12" cy="12" r="4.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2" fill="none" stroke-width="2.4"/>',
+ skull:'<path d="M12 3a7 7 0 0 1 7 7c0 3-1.6 4.6-3 5.6V19h-8v-3.4C6.6 14.6 5 13 5 10a7 7 0 0 1 7-7z"/><circle cx="9" cy="11" r="1.7" fill="#0b2e1a"/><circle cx="15" cy="11" r="1.7" fill="#0b2e1a"/>'
+};
+var SIGN_SETS=[["star","moon"],["bolt","star"],["crown","diamond"],["heart","note"],["sun","star"],["skull","bolt"],["moon","ring"],["diamond","heart"],["note","star"],["crown","sun"],["ring","bolt"],["skull","moon"]];
+var SIGN_SPOTS=[[4,7],[86,8],[6,62],[87,58],[12,30],[82,34]];
+var signSet=SIGN_SETS[(lookP*29)%12],signCount=1+(lookP%3);
+var signsEl=document.getElementById('signs');
+for(var si=0;si<signCount;si++){
+  var spot=SIGN_SPOTS[((lookP*31)+si*2)%6];
+  var sd=document.createElement('div');sd.className='sign';
+  var ssize=30+(((lookP*53)+si*17)%4)*9;
+  sd.style.width=ssize+'px';sd.style.height=ssize+'px';
+  sd.style.left=spot[0]+'%';sd.style.top=spot[1]+'%';
+  sd.style.transform='rotate('+(((lookP*59)+si*37)%49-24)+'deg)';
+  sd.style.animationDelay=(si*0.7)+'s';
+  var scolor=AURA_COLORS[(auraIdx+si*3)%8];
+  sd.innerHTML='<svg viewBox="0 0 24 24" fill="'+scolor+'" stroke="'+scolor+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SIGN_PATHS[signSet[si%signSet.length]]+'</svg>';
+  signsEl.appendChild(sd);
+}
+function tintColor(c,i){
+  var t=TINTS[colorIdx],k=tintStrength*(0.75+((i*13)%4)*0.16);
+  return [c[0]+(t[0]-c[0])*k,c[1]+(t[1]-c[1])*k,c[2]+(t[2]-c[2])*k,c[3]];
+}
+function applyTokenTint(){
+  try{
+    var mats=mv.model&&mv.model.materials;
+    if(!mats||!mats.length)return;
+    if(!origColors)origColors=mats.map(function(m){return m.pbrMetallicRoughness.baseColorFactor.slice();});
+    mats.forEach(function(m,i){m.pbrMetallicRoughness.setBaseColorFactor(tintColor(origColors[i],i));});
+  }catch(e){}
+}
 
 function say(t,after){
   if(typeof controlsEl!=='undefined'&&controlsEl)showControls(4500);
@@ -282,11 +364,11 @@ function outfit(after){
       mats.forEach(function(m,i){var c=origColors[i];
         var nc=outfitIdx===0?c:outfitIdx===1?[c[1],c[2],c[0],c[3]]:outfitIdx===2?[c[2],c[0],c[1],c[3]]:
                outfitIdx===3?[1-c[0]*.7,1-c[1]*.5,c[2],c[3]]:[c[0],1-c[1]*.7,1-c[2]*.7,c[3]];
-        m.pbrMetallicRoughness.setBaseColorFactor(nc);});
+        m.pbrMetallicRoughness.setBaseColorFactor(tintColor(nc,i));});
       done=true;
     }
   }catch(e){}
-  mv.style.filter='saturate(1.45) hue-rotate('+((baseHue+outfitIdx*65)%360)+'deg)';
+  mv.style.filter='saturate('+(visSat+0.15)+') hue-rotate('+((baseHue+outfitIdx*65)%360)+'deg) brightness('+visBright+') contrast('+visContrast+') drop-shadow(0 0 26px '+AURA_COLORS[auraIdx]+'66)';
   say('New outfit: '+outfitNames[outfitIdx]+'. Same Miniature.',after);
   var o=orbit();run(1200,function(p){wrap.style.transform='scale('+(1+Math.sin(p*Math.PI)*.1)+') rotate('+(Math.sin(p*Math.PI*2)*6)+'deg)';
     setOrbit({theta:o.theta+p*Math.PI*2,phi:o.phi,radius:o.radius});});
@@ -434,7 +516,7 @@ document.getElementById('bGreet').addEventListener('click',function(){showContro
 document.getElementById('bTalk').addEventListener('click',talk);
 showControls(4500);
 if('speechSynthesis'in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices();};}
-mv.addEventListener('load',function(){wave(true);hello(true);
+mv.addEventListener('load',function(){applyTokenTint();wave(true);hello(true);
   setTimeout(function(){try{if(!speechSynthesis.speaking&&!speechSynthesis.pending)spokenGreeting=false;}catch(e){spokenGreeting=false;}},700);});
 var tapStart=null;
 document.addEventListener('pointerdown',function(e){
