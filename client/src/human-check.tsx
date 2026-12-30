@@ -29,6 +29,8 @@ declare global {
         options: {
           sitekey: string;
           theme?: string;
+          action?: string;
+          size?: string;
           callback: (token: string) => void;
           "expired-callback"?: () => void;
           "error-callback"?: () => void;
@@ -57,7 +59,7 @@ function loadTurnstileScript(): Promise<void> {
   if (!turnstileScript) {
     turnstileScript = new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       script.async = true;
       script.onload = () => resolve();
       script.onerror = () => {
@@ -126,15 +128,12 @@ function HumanChallengeWidget({
     proofRef.current(null);
     void (async () => {
       try {
-        // Fetch config and a challenge in parallel: one round trip of
-        // waiting, so the question is on screen almost instantly.
-        const [loaded, next] = await Promise.all([
-          loadConfig(),
-          loadSharedChallenge(refreshKey > 0 || attempt > 0).catch(() => null),
-        ]);
+        const loaded = await loadConfig();
         if (cancelled) return;
         setConfig(loaded);
         if (loaded.mode === "challenge") {
+          const next = await loadSharedChallenge(refreshKey > 0 || attempt > 0).catch(() => null);
+          if (cancelled) return;
           if (next) setChallenge(next);
           else throw new Error("challenge unavailable");
         }
@@ -163,6 +162,8 @@ function HumanChallengeWidget({
         widgetIdRef.current = window.turnstile.render(widgetRef.current, {
           sitekey: config.turnstileSiteKey as string,
           theme: "dark",
+          action: "human-check",
+          size: "flexible",
           callback: (token) => proofRef.current({ turnstileToken: token }),
           "expired-callback": () => proofRef.current(null),
           "error-callback": () => proofRef.current(null),
@@ -227,8 +228,12 @@ function HumanChallengeWidget({
             TRY THE CHECK AGAIN
           </button>
         </div>
-      ) : config?.mode === "turnstile" ? (
-        <div ref={widgetRef} className="mt-2 min-h-[65px]" />
+      ) : !config ? (
+        <p className="mt-2 text-sm font-semibold text-[var(--dim)]" role="status">
+          Loading Cloudflare verification...
+        </p>
+      ) : config.mode === "turnstile" ? (
+        <div ref={widgetRef} className="mt-2 min-h-[65px]" aria-label="Cloudflare Turnstile human verification" />
       ) : (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <label
@@ -395,6 +400,13 @@ export function HumanGate() {
       setVerifying(false);
     }
   }
+
+  // Turnstile is one tap: verify as soon as Cloudflare issues a token,
+  // no extra VERIFY ME press. Math fallback still uses the button.
+  useEffect(() => {
+    if (open && proof?.turnstileToken && !verifying) void verify();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, proof?.turnstileToken]);
 
   if (!open) return null;
 

@@ -39,7 +39,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
     const db = requireDb(env);
     const body = await readJsonBody(request);
     await rateLimit(db, request, env, "human-verify", 30, Date.now());
-    const humanPass = await verifyHuman(db, env, cleanHumanProof(body.human));
+    const humanPass = await verifyHuman(db, env, cleanHumanProof(body.human), request);
     return json({ ok: true, humanPass });
   } catch (err) {
     return errorResponse(err);

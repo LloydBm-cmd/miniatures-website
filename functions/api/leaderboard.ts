@@ -105,7 +105,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
       throw new ApiError(400, "Those stars do not match that score.");
     }
 
-    const humanPass = await verifyHuman(db, env, cleanHumanProof(body.human));
+    const humanPass = await verifyHuman(db, env, cleanHumanProof(body.human), request);
     const now = Date.now();
     await rateLimit(db, request, env, "leaderboard-post", 10, now);
 

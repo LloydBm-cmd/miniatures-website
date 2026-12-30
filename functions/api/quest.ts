@@ -23,7 +23,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
     const missionId = body.missionId;
     if (typeof missionId !== "string" || !(missionId in QUEST_XP)) throw new ApiError(400, "That mission does not exist.");
     const proofUrl = cleanProofUrl(body.proofUrl, missionId, handle, handleKey);
-    const humanPass = await verifyHuman(db, env, cleanHumanProof(body.human));
+    const humanPass = await verifyHuman(db, env, cleanHumanProof(body.human), request);
     const now = Date.now();
     await rateLimit(db, request, env, "quest-proof", 20, now);
     await ensurePlayer(db, handle, handleKey, now);

@@ -129,7 +129,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
       throw new ApiError(400, "Your referral cannot be yourself. Bring a friend instead.");
     }
 
-    const humanPass = await verifyHuman(db, env, cleanHumanProof(body.human));
+    const humanPass = await verifyHuman(db, env, cleanHumanProof(body.human), request);
     const now = Date.now();
     await rateLimit(db, request, env, "whitelist-post", 5, now);
     await ensurePlayer(db, handle, handleKey, now);

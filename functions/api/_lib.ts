@@ -415,6 +415,7 @@ export async function verifyHuman(
   db: D1Database,
   env: Env,
   proof: HumanProof,
+  request?: Request,
 ): Promise<string> {
   const now = Date.now();
   try {
@@ -436,16 +437,36 @@ export async function verifyHuman(
       }
       let verified = false;
       try {
+        const remoteip = request?.headers.get("CF-Connecting-IP") ?? undefined;
         const response = await fetch(
           "https://challenges.cloudflare.com/turnstile/v0/siteverify",
           {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ secret: secretKey, response: proof.turnstileToken }),
+            body: JSON.stringify({
+              secret: secretKey,
+              response: proof.turnstileToken,
+              ...(remoteip ? { remoteip } : {}),
+              idempotency_key: crypto.randomUUID(),
+            }),
           },
         );
-        const data = (await response.json()) as { success?: boolean };
-        verified = data.success === true;
+        const data = (await response.json()) as {
+          success?: boolean;
+          action?: string;
+          hostname?: string;
+        };
+        const allowedHosts = new Set([
+          "miniaturearts.xyz",
+          "www.miniaturearts.xyz",
+          "miniatures-website.pages.dev",
+          "localhost",
+          "127.0.0.1",
+        ]);
+        verified =
+          data.success === true &&
+          (!data.action || data.action === "human-check") &&
+          (!data.hostname || allowedHosts.has(data.hostname));
       } catch {
         verified = false;
       }
