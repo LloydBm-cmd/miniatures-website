@@ -88,28 +88,62 @@ const HEADERS = {
 
 const TEST_CONTRACT = "0xbfbcb32320e5b713d3d4bc8ab54d82f388be6129";
 
-// Auto-detect current owner onchain (ownerOf) so the player never asks the
-// viewer to type a username. OpenSea username lookup needs an API key
-// (api.opensea.io returns 401 without one); if OPENSEA_API_KEY is set as a
-// Pages secret it is used, otherwise the shortened wallet is returned.
+// Viewer/owner identity: OpenSea username (needs OPENSEA_API_KEY secret)
+// plus ENS reverse name, so the player can greet whoever is viewing by
+// name and tell the owner apart from a visitor. Never invents a name:
+// username/ens stay null when the wallet has none set.
+async function ensLookup(wallet: string): Promise<string | null> {
+  try {
+    const r = await fetch(`https://api.ensideas.com/ens/resolve/${wallet}`, {
+      headers: { accept: "application/json", "User-Agent": "Miniatures/1.0" },
+    });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { name?: string | null };
+    const name = (j.name || "").trim().toLowerCase();
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(name) ? name : null;
+  } catch { return null; }
+}
+
+async function identityLookup(walletRaw: string, apiKey?: string, knownUsername?: string | null) {
+  const wallet = walletRaw.toLowerCase();
+  let username: string | null = knownUsername || null;
+  const jobs: Promise<unknown>[] = [];
+  if (apiKey && !username) {
+    jobs.push((async () => {
+      try {
+        const acct = await fetch(`https://api.opensea.io/api/v2/accounts/${wallet}`, {
+          headers: { "x-api-key": apiKey, accept: "application/json" },
+        });
+        if (acct.ok) {
+          const acctJson = (await acct.json()) as { username?: string };
+          username = acctJson.username || null;
+        }
+      } catch { /* username stays null */ }
+    })());
+  }
+  let ens: string | null = null;
+  jobs.push((async () => { ens = await ensLookup(wallet); })());
+  await Promise.all(jobs);
+  const walletShort = `${wallet.slice(0, 6)}...${wallet.slice(-4)}`;
+  return { wallet, walletShort, username, ens, displayName: username || ens || walletShort };
+}
+
 async function ownerLookup(tokenId: number, apiKey?: string) {
   let wallet: string | null = null;
   let username: string | null = null;
-  const debug: Record<string, unknown> = { hasApiKey: Boolean(apiKey) };
   if (apiKey) {
     try {
       const nft = await fetch(
         `https://api.opensea.io/api/v2/chain/robinhood/contract/${TEST_CONTRACT}/nfts/${tokenId}`,
         { headers: { "x-api-key": apiKey, accept: "application/json" } },
       );
-      debug.openseaNftStatus = nft.status;
       if (nft.ok) {
         const j = (await nft.json()) as any;
         const owners = j?.nft?.owners || j?.owners || [];
         wallet = owners[0]?.address || j?.nft?.owner || null;
         username = owners[0]?.username || null;
       }
-    } catch (e) { debug.openseaNftError = String(e); }
+    } catch { /* fall through to RPC */ }
   }
   if (!wallet) {
     try {
@@ -119,27 +153,13 @@ async function ownerLookup(tokenId: number, apiKey?: string) {
         headers: { "Content-Type": "application/json", "User-Agent": "Miniatures/1.0" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: TEST_CONTRACT, data }, "latest"] }),
       });
-      debug.rpcStatus = rpc.status;
-      const rpcJson = (await rpc.json().catch(() => null)) as { result?: string; error?: unknown } | null;
-      debug.rpcError = rpcJson?.error || null;
+      const rpcJson = (await rpc.json().catch(() => null)) as { result?: string } | null;
       const result = rpcJson?.result;
       if (result && result.length >= 42) wallet = "0x" + result.slice(-40);
-    } catch (e) { debug.rpcFetchError = String(e); }
+    } catch { /* wallet stays null */ }
   }
-  if (wallet && apiKey && !username) {
-    try {
-      const acct = await fetch(`https://api.opensea.io/api/v2/accounts/${wallet}`, {
-        headers: { "x-api-key": apiKey, accept: "application/json" },
-      });
-      debug.openseaAccountStatus = acct.status;
-      if (acct.ok) {
-        const acctJson = (await acct.json()) as { username?: string };
-        username = acctJson.username || null;
-      }
-    } catch (e) { debug.openseaAccountError = String(e); }
-  }
-  if (!wallet) return { wallet: null, walletShort: null, username: null };
-  return { wallet, walletShort: `${wallet.slice(0, 6)}...${wallet.slice(-4)}`, username };
+  if (!wallet) return { wallet: null, walletShort: null, username: null, ens: null, displayName: null };
+  return identityLookup(wallet, apiKey, username);
 }
 
 export async function onRequestGet(context: {
@@ -195,20 +215,29 @@ export async function onRequestGet(context: {
       headers: { ...HEADERS, "Content-Type": "image/jpeg" },
     });
   }
-  if (file === "owner") {
-    const tokenId = Number.parseInt(
-      new URL(context.request.url).searchParams.get("token") || "",
-      10,
-    );
-    const owner =
+  if (file === "owner" || file === "viewer") {
+    const params = new URL(context.request.url).searchParams;
+    const tokenId = Number.parseInt(params.get("token") || "", 10);
+    const viewerWallet = (params.get("wallet") || "").trim();
+    const validViewer = /^0x[0-9a-fA-F]{40}$/.test(viewerWallet);
+    const [owner, viewer] = await Promise.all([
       Number.isInteger(tokenId) && tokenId > 0
-        ? await ownerLookup(tokenId, context.env?.OPENSEA_API_KEY).catch(
-            () => null,
-          )
+        ? ownerLookup(tokenId, context.env?.OPENSEA_API_KEY).catch(() => null)
+        : Promise.resolve(null),
+      validViewer
+        ? identityLookup(viewerWallet, context.env?.OPENSEA_API_KEY).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    const safeOwner = owner ?? { wallet: null, walletShort: null, username: null, ens: null, displayName: null };
+    const isOwner =
+      viewer && safeOwner.wallet
+        ? viewer.wallet.toLowerCase() === safeOwner.wallet.toLowerCase()
         : null;
-    return Response.json(owner ?? { wallet: null, walletShort: null, username: null }, {
-      headers: { ...HEADERS, "Cache-Control": "no-store" },
-    });
+    // Backward compatible: top-level fields still describe the owner.
+    return Response.json(
+      { ...safeOwner, owner: safeOwner, viewer, isOwner },
+      { headers: { ...HEADERS, "Cache-Control": "no-store" } },
+    );
   }
   const tokenMatch = file?.match(/^(\d+)(\.json)?$/);
   if (tokenMatch) {
