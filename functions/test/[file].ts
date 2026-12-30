@@ -30,33 +30,10 @@ async function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
 }
 
 
-// TEST rarity only: deterministic per-token rank/score for the old 178 test
-// collection. Not final 3,333 rarity, tiers, scores or percentages.
-const TEST_AURAS = ["Green energy","Gold glow","Purple haze","Cyan spark","Sunset flare","Moonlight","Rainbow pulse","Shadow smoke"];
-function testTraitScore(tokenId: number): number {
-  const hash = (Math.imul(tokenId, 2654435761) >>> 0);
-  const auraPoints = 10 + (hash % 191); // 10..200
-  // Blue face cap 120 + glowing eyes 80 + gold earring 45 + pipe 60
-  // + solid jacket 70 + living animation 90 + aura points.
-  return 465 + auraPoints;
-}
-function testRarity(tokenId: number) {
-  const score = testTraitScore(tokenId);
-  let rank = 1;
-  for (let i = 1; i <= 178; i++) {
-    if (i === tokenId) continue;
-    const other = testTraitScore(i);
-    if (other > score || (other === score && i < tokenId)) rank++;
-  }
-  const tier = rank <= 9 ? "Legendary (TEST)" : rank <= 27 ? "Epic (TEST)" : rank <= 71 ? "Rare (TEST)" : "Common (TEST)";
-  const hash = (Math.imul(tokenId, 2654435761) >>> 0);
-  return { score, rank, tier, aura: TEST_AURAS[hash % TEST_AURAS.length] as string };
-}
-
-
 // Deterministic unique look per token (178 test tokens, no two alike):
 // permuted index p in a 7*12*10*8 combo space guarantees every token a
 // distinct variant+colorway+background+aura combination.
+const TEST_AURAS = ["Green energy","Gold glow","Purple haze","Cyan spark","Sunset flare","Moonlight","Rainbow pulse","Shadow smoke"];
 export const TEST_VARIANTS = [
   { slug: "blue-cap", label: "Blue face cap", headwear: "Face cap", accessory: "Gold earring" },
   { slug: "red-bandana", label: "Red bandana", headwear: "Bandana", accessory: "Chain" },
@@ -76,11 +53,68 @@ export function testLook(tokenId: number) {
   const colorway = TEST_COLORWAYS[Math.floor(p / 7) % 12] as string;
   const background = TEST_BACKGROUNDS[Math.floor(p / 84) % 10] as string;
   const aura = TEST_AURAS[Math.floor(p / 840) % 8] as string;
-  const name = `${FIRST[(p * 11) % 28]} ${LAST[(p * 17 + 5) % 28]}`;
+  // Unique name per token: 73 is coprime with 178, so nameIndex is a
+  // permutation of 0..177 and the mixed-radix pair is never repeated.
+  const nameIndex = ((tokenId - 1) * 73) % 178;
+  const name = `${FIRST[nameIndex % 28]} ${LAST[Math.floor(nameIndex / 28) % 28]}`;
   // Deterministic voice per token: exactly half male, half female
   // across the 178 test tokens. Player uses the same formula.
   const voice = ((p >> 3) % 2) === 0 ? "female" : "male";
   return { variant, colorway, background, aura, name, voice };
+}
+
+
+// TEST rarity only, fully computed for all 178 test tokens from the
+// actual displayed traits (variant, colorway, background, aura,
+// eyewear, bandana, voice). Rank 1 is rarest. Scores are unique and
+// strictly decrease with rank. Not final 3,333 rarity or tiers.
+const VARIANT_POINTS: Record<string, number> = {
+  "gold-crown": 180, "halo-wings": 170, "top-hat": 150,
+  "cowboy-hat": 140, "purple-mohawk": 130, "red-bandana": 120,
+  "blue-cap": 110,
+};
+const COLORWAY_POINTS = [95, 80, 105, 70, 85, 115, 75, 100, 90, 65, 110, 60];
+const BACKGROUND_POINTS = [55, 70, 80, 65, 85, 75, 60, 90, 50, 45];
+const AURA_POINTS = [90, 120, 100, 80, 95, 110, 140, 130];
+function testTraitPoints(tokenId: number): number {
+  const look = testLook(tokenId);
+  const p = ((tokenId - 1) * 73) % (7 * 12 * 10 * 8);
+  let points =
+    (VARIANT_POINTS[look.variant.slug] ?? 100) +
+    (COLORWAY_POINTS[Math.floor(p / 7) % 12] as number) +
+    (BACKGROUND_POINTS[Math.floor(p / 84) % 10] as number) +
+    (AURA_POINTS[Math.floor(p / 840) % 8] as number) +
+    25; // living voice, male or female
+  if (look.variant.slug === "top-hat") points += 35; // round glasses
+  if (look.variant.slug === "red-bandana") points += 20; // bandana
+  return points;
+}
+const TEST_RARITY_TABLE = (() => {
+  const rows = Array.from({ length: 178 }, (_, i) => ({
+    tokenId: i + 1,
+    points: testTraitPoints(i + 1),
+  })).sort((a, b) => b.points - a.points || a.tokenId - b.tokenId);
+  const table = new Map<number, { score: number; rank: number; tier: string; percentile: number }>();
+  rows.forEach((row, idx) => {
+    const rank = idx + 1;
+    table.set(row.tokenId, {
+      // Unique integer score, monotonic with rank.
+      score: row.points * 200 + (178 - rank),
+      rank,
+      tier:
+        rank <= 9 ? "Legendary (TEST)"
+        : rank <= 27 ? "Epic (TEST)"
+        : rank <= 71 ? "Rare (TEST)"
+        : "Common (TEST)",
+      percentile: Math.round((rank / 178) * 1000) / 10,
+    });
+  });
+  return table;
+})();
+function testRarity(tokenId: number) {
+  return TEST_RARITY_TABLE.get(tokenId) as {
+    score: number; rank: number; tier: string; percentile: number;
+  };
 }
 
 const HEADERS = {
@@ -289,20 +323,25 @@ export async function onRequestGet(context: {
   const tokenMatch = file?.match(/^(\d+)(\.json)?$/);
   if (tokenMatch) {
     const tokenId = Number.parseInt(tokenMatch[1] as string, 10);
+    if (tokenId < 1 || tokenId > 178) {
+      return new Response("Not found", { status: 404, headers: HEADERS });
+    }
     const rarity = testRarity(tokenId);
     const look = testLook(tokenId);
     return Response.json(
       {
         name: `Miniatures #${tokenId} \u00b7 ${look.name}`,
         description:
-          `Miniatures 3D interactive reveal test on the old collection. ${look.name}, ${look.variant.label} Miniature, ${look.colorway} solid outfit, ${look.background} background, ${look.aura} aura. No two alike. TEST rarity rank #${rarity.rank} of 178, trait score ${rarity.score}. Test asset only, not final 3,333 collection art, rarity or traits.`,
+          `Miniatures 3D interactive reveal test on the old collection. ${look.name}, ${look.variant.label} Miniature, ${look.colorway} solid outfit, ${look.background} background, ${look.aura} aura. No two alike. TEST rarity rank #${rarity.rank} of 178, ${rarity.tier}, trait score ${rarity.score}. Test asset only, not final 3,333 collection art, rarity or traits.`,
         image: `https://miniaturearts.xyz/test/poster-${look.variant.slug}.jpg`,
-        animation_url: `https://miniaturearts.xyz/test/player.html?token=${tokenId}&v=talkpage1`,
+        animation_url: `https://miniaturearts.xyz/test/player.html?token=${tokenId}&v=rarity2`,
         external_url: "https://miniaturearts.xyz",
         attributes: [
           { trait_type: "TEST Rarity Rank", value: rarity.rank, display_type: "number", max_value: 178 },
           { trait_type: "TEST Trait Score", value: rarity.score, display_type: "number" },
           { trait_type: "TEST Rarity Tier", value: rarity.tier },
+          { trait_type: "TEST Rarity Percentile", value: rarity.percentile, display_type: "number", max_value: 100 },
+          { trait_type: "Character", value: look.name },
           { trait_type: "Variant", value: look.variant.label },
           { trait_type: "Headwear", value: look.variant.headwear },
           { trait_type: "Accessory", value: look.variant.accessory },
@@ -319,7 +358,7 @@ export async function onRequestGet(context: {
       {
         headers: {
           ...HEADERS,
-          "Cache-Control": "public, max-age=300",
+          "Cache-Control": "public, max-age=60",
         },
       },
     );
