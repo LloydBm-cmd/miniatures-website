@@ -41,6 +41,26 @@ export async function onRequestGet(context: {
       headers: { ...HEADERS, "Content-Type": "model/gltf-binary" },
     });
   }
+  if (file === "metadata.json") {
+    return Response.json(
+      {
+        name: "Miniatures GLB Test - Blue Face Cap",
+        description:
+          "Internal OpenSea rendering test for the Miniatures 3D interactive reveal vision. Blue face cap Miniature, no visor, no bandana, solid clothes. Test asset only, not final 3,333 collection art.",
+        image: "https://miniaturearts.xyz/test/miniature-blue-cap-poster.png",
+        animation_url:
+          "https://miniaturearts.xyz/test/miniature-blue-cap-test.glb",
+        external_url: "https://miniaturearts.xyz",
+        attributes: [
+          { trait_type: "Headwear", value: "Blue face cap" },
+          { trait_type: "Eyewear", value: "None" },
+          { trait_type: "Bandana", value: "None" },
+          { trait_type: "Format", value: "GLB 3D test" },
+        ],
+      },
+      { headers: HEADERS },
+    );
+  }
   if (file === "miniature-blue-cap-poster.png") {
     const body = decodeBase64(POSTER_B64);
     return new Response(body as BodyInit, {
