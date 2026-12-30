@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Miniatures Living Reveal Test</title>
+<script type="module" src="https://unpkg.com/@google/model-viewer@4.0.0/dist/model-viewer.min.js"></script>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0b2e1a;color:#fff;text-align:center}
+#stage{height:62vh;background:radial-gradient(circle at 50% 35%,#2f9e5f,#0b2e1a 70%);transition:background .4s}
+model-viewer{width:100%;height:100%;--poster-color:transparent}
+model-viewer.dance{animation:dance .5s ease-in-out 6 alternate}
+model-viewer.wave{animation:wave .4s ease-in-out 6 alternate}
+model-viewer.spin{animation:spin 1.2s ease-in-out 2}
+@keyframes dance{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-26px) rotate(4deg)}}
+@keyframes wave{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes spin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+button,input{margin:4px;padding:10px 14px;border-radius:999px;border:0;font-size:15px}
+button{background:#b6ff3c;color:#10240f;font-weight:700;cursor:pointer}
+#msg{font-size:19px;padding:10px 16px 2px;min-height:28px}
+.small{opacity:.8;font-size:13px;padding:0 14px 14px}
+</style></head><body>
+<div id="stage">
+<model-viewer id="mv" src="https://miniaturearts.xyz/test/miniature-blue-cap-test.glb"
+ poster="https://miniaturearts.xyz/test/miniature-blue-cap-poster.png"
+ alt="Miniature blue face cap 3D character" camera-controls auto-rotate
+ auto-rotate-delay="800" rotation-per-second="24deg" shadow-intensity="1"
+ environment-image="neutral" exposure="1.05"></model-viewer>
+</div>
+<div id="msg">Loading your Miniature...</div>
+<div>
+<button onclick="act('dance')">Dance</button>
+<button onclick="act('wave')">Wave</button>
+<button onclick="act('spin')">Spin</button>
+<button onclick="sing()">Sing lullaby</button>
+<button onclick="outfit()">Change outfit</button>
+<button onclick="bg()">Change background</button>
+</div>
+<div>
+<input id="owner" placeholder="Owner OpenSea username" aria-label="Owner OpenSea username">
+<button onclick="greet()">Greet me</button>
+</div>
+<p class="small">Drag to rotate. Test player: singing, greeting and owner adaptation are in development; final reveal after mint out.</p>
+<script>
+const q=new URLSearchParams(location.search), token=q.get('token')||'1';
+let owner=q.get('owner')||localStorage.getItem('mini-owner')||'';
+const mv=document.getElementById('mv'), msg=document.getElementById('msg'), stage=document.getElementById('stage');
+function say(t,speak){msg.textContent=t;if(speak&&'speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;u.pitch=1.15;speechSynthesis.speak(u);}}
+function hello(){say(owner?`Hello ${owner}, I am Miniatures #${token}. What do you want me to do?`:`Hello, I am Miniatures #${token}. What do you want me to do?`);}
+hello();
+// Attempt owner lookup: OpenSea public API needs a key/CORS may block; fail soft to placeholder/input.
+(async()=>{try{const r=await fetch('https://api.opensea.io/api/v2/chain/robinhood/contract/0xbfbcb32320e5b713d3d4bc8ab54d82f388be6129/nfts/'+token);if(r.ok){const d=await r.json();const o=d?.nft?.owners?.[0]?.address;if(o&&!owner){owner=o.slice(0,6)+'...'+o.slice(-4);hello();}}}catch(e){}})();
+function greet(){owner=document.getElementById('owner').value.trim()||owner;if(owner)localStorage.setItem('mini-owner',owner);say(owner?`Hello ${owner}, I am yours now. What do you want me to do?`:'Tell me your OpenSea username and I will greet you by name.',true);}
+function act(a){mv.classList.remove('dance','wave','spin');void mv.offsetWidth;mv.classList.add(a);say({dance:'Dancing for you!',wave:'Hello hello!',spin:'Spinning!'}[a]);setTimeout(()=>mv.classList.remove(a),3200);}
+const hues=[0,70,140,210,290];let hi=0;
+function outfit(){hi=(hi+1)%hues.length;mv.style.filter=`hue-rotate(${hues[hi]}deg)`;say('New outfit energy. Same Miniature.');}
+const bgs=['radial-gradient(circle at 50% 35%,#2f9e5f,#0b2e1a 70%)','radial-gradient(circle at 50% 35%,#7c4dff,#160b2e 70%)','radial-gradient(circle at 50% 35%,#ff9f43,#2e160b 70%)','radial-gradient(circle at 50% 35%,#29b6f6,#0b2233 70%)','linear-gradient(#f7d154,#8a5a12)'];let bi=0;
+function bg(){bi=(bi+1)%bgs.length;stage.style.background=bgs[bi];say('New spot. Simple background, different every time.');}
+function sing(){say(owner?`A lullaby for ${owner}. Sleep well, little legend.`:'A lullaby for you. Sleep well, little legend.',true);
+ try{const C=new(window.AudioContext||window.webkitAudioContext)();[523,659,784,659,587,523,440,523].forEach((f,i)=>{const o=C.createOscillator(),g=C.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.12,C.currentTime+i*.42);g.gain.exponentialRampToValueAtTime(.001,C.currentTime+i*.42+.4);o.connect(g).connect(C.destination);o.start(C.currentTime+i*.42);o.stop(C.currentTime+i*.42+.42);});}catch(e){}}
+mv.addEventListener('load',()=>hello());
+</script></body></html>

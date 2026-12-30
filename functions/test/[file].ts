@@ -4,6 +4,10 @@ import { POSTER_B64 } from "./_poster-data";
 // Serves the OpenSea GLB test assets at stable public URLs:
 //   /test/miniature-blue-cap-test.glb  (model/gltf-binary)
 //   /test/miniature-blue-cap-poster.png (image/png)
+//   /test/<tokenId> and /test/<tokenId>.json (per-token metadata JSON)
+// SeaDrop tokenURI: baseURI ending in "/" => tokenURI = baseURI + tokenId
+// (no extension), so collection-wide test baseURI is
+// "https://miniaturearts.xyz/test/" and token 1 resolves to /test/1.
 // Binary files cannot ride the text-only repo push, so the GLB is stored
 // gzip+base64 and the poster base64 in sibling data modules and decoded here.
 
@@ -59,6 +63,33 @@ export async function onRequestGet(context: {
         ],
       },
       { headers: HEADERS },
+    );
+  }
+  const tokenMatch = file?.match(/^(\d+)(\.json)?$/);
+  if (tokenMatch) {
+    const tokenId = Number.parseInt(tokenMatch[1] as string, 10);
+    return Response.json(
+      {
+        name: `Miniatures #${tokenId}`,
+        description:
+          "Miniatures 3D interactive reveal test on the old collection. Blue face cap Miniature, no visor, no bandana, solid clothes. Test asset only, not final 3,333 collection art.",
+        image: "https://miniaturearts.xyz/test/miniature-blue-cap-poster.png",
+        animation_url: `https://miniaturearts.xyz/test/player.html?token=${tokenId}`,
+        external_url: "https://miniaturearts.xyz",
+        attributes: [
+          { trait_type: "Headwear", value: "Blue face cap" },
+          { trait_type: "Eyewear", value: "None" },
+          { trait_type: "Bandana", value: "None" },
+          { trait_type: "Format", value: "Interactive HTML 3D test" },
+        ],
+      },
+      {
+        headers: {
+          ...HEADERS,
+          // Short cache so metadata refreshes after baseURI changes land fast.
+          "Cache-Control": "public, max-age=300",
+        },
+      },
     );
   }
   if (file === "miniature-blue-cap-poster.png") {
