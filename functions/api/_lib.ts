@@ -263,61 +263,72 @@ export interface QuestSubmissionRow {
   updated_at: number;
 }
 
-export async function questState(db: D1Database, handle: string, handleKey: string) {
-  const { results } = await db
-    .prepare("SELECT mission_id FROM quest_progress WHERE handle_key = ?")
-    .bind(handleKey)
-    .all<{ mission_id: string }>();
-  const missions: Record<string, boolean> = {};
-  let xp = 0;
-  for (const missionId of Object.keys(QUEST_XP)) missions[missionId] = false;
-  for (const row of results) {
-    // Quote tweet XP never comes from quest_progress, only from an
-    // approved link submission below.
-    if (row.mission_id in QUEST_XP && row.mission_id !== "quote-tweet") {
-      missions[row.mission_id] = true;
-      xp += QUEST_XP[row.mission_id] ?? 0;
-    }
-  }
-  let submissionRows: QuestSubmissionRow[] = [];
+export async function ensureQuestTables(db: D1Database) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS quest_profiles (
+    handle_key TEXT PRIMARY KEY, handle TEXT NOT NULL,
+    wallet TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS quest_submissions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, handle_key TEXT NOT NULL, handle TEXT NOT NULL,
+    mission_id TEXT NOT NULL, url TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+    created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`).run();
+  await db.prepare(`CREATE UNIQUE INDEX IF NOT EXISTS quest_submissions_handle_mission_idx ON quest_submissions (handle_key, mission_id)`).run();
+  await db.prepare(`CREATE INDEX IF NOT EXISTS quest_submissions_status_idx ON quest_submissions (status, created_at)`).run();
+}
+
+// One X handle bound to one EVM wallet, across quest and whitelist.
+// A different pairing is rejected, so XP cannot be farmed across wallets.
+export async function bindQuestProfile(db: D1Database, handle: string, handleKey: string, wallet: string, now: number) {
+  await ensureQuestTables(db);
+  const byHandle = await db.prepare("SELECT handle_key, wallet FROM quest_profiles WHERE handle_key = ?").bind(handleKey).first<{handle_key:string;wallet:string}>();
+  const byWallet = await db.prepare("SELECT handle_key, wallet FROM quest_profiles WHERE wallet = ?").bind(wallet).first<{handle_key:string;wallet:string}>();
+  if (byHandle && byHandle.wallet !== wallet) throw new ApiError(409, "This X handle is already bound to a different wallet. Use the wallet you first registered with.");
+  if (byWallet && byWallet.handle_key !== handleKey) throw new ApiError(409, "This wallet is already bound to a different X handle. One wallet, one handle.");
   try {
-    const found = await db
-      .prepare(
-        "SELECT mission_id, url, status, updated_at FROM quest_submissions WHERE handle_key = ?",
-      )
-      .bind(handleKey)
-      .all<QuestSubmissionRow>();
-    submissionRows = found.results;
-  } catch (err) {
-    // Before migration 0003 runs the table is absent; quest reads keep
-    // working and simply report no submissions.
-    if (!(err instanceof Error && /no such table/i.test(err.message))) throw err;
+    const wlH = await db.prepare("SELECT wallet FROM whitelist_applications WHERE handle_key = ?").bind(handleKey).first<{wallet:string}>();
+    const wlW = await db.prepare("SELECT handle_key FROM whitelist_applications WHERE wallet = ?").bind(wallet).first<{handle_key:string}>();
+    if (wlH && wlH.wallet !== wallet) throw new ApiError(409, "This X handle already applied for whitelist with a different wallet.");
+    if (wlW && wlW.handle_key !== handleKey) throw new ApiError(409, "This wallet already applied for whitelist with a different X handle.");
+  } catch (err) { if (err instanceof ApiError) throw err; if (!(err instanceof Error && /no such table/i.test(err.message))) throw err; }
+  if (!byHandle) await db.prepare("INSERT INTO quest_profiles (handle_key, handle, wallet, created_at, updated_at) VALUES (?, ?, ?, ?, ?)").bind(handleKey, handle, wallet, now, now).run();
+  else await db.prepare("UPDATE quest_profiles SET handle = ?, updated_at = ? WHERE handle_key = ?").bind(handle, now, handleKey).run();
+}
+
+const STATUS_MISSIONS = new Set(["reply","quote-tweet","create","explore-art"]);
+// Proof must be a link belonging to the submitting handle. Reviewer opens it
+// and checks the actual follow/like/repost/post before approving XP.
+export function cleanProofUrl(raw: unknown, missionId: string, handle: string, handleKey: string): string {
+  if (typeof raw !== "string" || raw.trim().length > 300) throw new ApiError(400, "Paste your proof link for this mission.");
+  const value = raw.trim();
+  const status = value.match(/^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{2,24})\/status\/(\d{5,25})(?:[/?#].*)?$/);
+  const profile = value.match(/^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{2,24})(?:\/(following|likes|with_replies))?\/?(?:[?#].*)?$/);
+  const match = STATUS_MISSIONS.has(missionId) ? status : profile;
+  if (!match) throw new ApiError(400, STATUS_MISSIONS.has(missionId)
+    ? "Paste the full link to your own X post, like https://x.com/yourhandle/status/1234567890"
+    : "Paste your own X profile link, like https://x.com/yourhandle (add /following or /likes if that shows the proof).");
+  const urlHandle = match[1] ?? "";
+  if (urlHandle.toLowerCase() !== handleKey) throw new ApiError(400, `That proof belongs to @${urlHandle}, not @${handle}. Submit proof from your own account.`);
+  if (STATUS_MISSIONS.has(missionId)) return `https://x.com/${handle}/status/${match[2]}`;
+  const tab = (match as RegExpMatchArray)[2];
+  return `https://x.com/${handle}${tab ? "/" + tab : ""}`;
+}
+
+export async function questState(db: D1Database, handle: string, handleKey: string) {
+  await ensureQuestTables(db);
+  const profile = await db.prepare("SELECT wallet FROM quest_profiles WHERE handle_key = ?").bind(handleKey).first<{wallet:string}>();
+  const { results } = await db.prepare("SELECT mission_id, url, status, updated_at FROM quest_submissions WHERE handle_key = ?").bind(handleKey).all<QuestSubmissionRow>();
+  const missions: Record<string, boolean> = {};
+  const submissions: Record<string,{missionId:string;url:string;status:string;updatedAt:number}> = {};
+  let xp = 0, pendingXp = 0;
+  for (const id of Object.keys(QUEST_XP)) missions[id] = false;
+  for (const row of results) {
+    if (!(row.mission_id in QUEST_XP)) continue;
+    submissions[row.mission_id] = { missionId: row.mission_id, url: row.url, status: row.status, updatedAt: row.updated_at };
+    if (row.status === "approved") { missions[row.mission_id] = true; xp += QUEST_XP[row.mission_id] ?? 0; }
+    if (row.status === "pending") pendingXp += QUEST_XP[row.mission_id] ?? 0;
   }
-  const submissions: Record<
-    string,
-    { missionId: string; url: string; status: string; updatedAt: number }
-  > = {};
-  for (const row of submissionRows) {
-    submissions[row.mission_id] = {
-      missionId: row.mission_id,
-      url: row.url,
-      status: row.status,
-      updatedAt: row.updated_at,
-    };
-    if (row.status === "approved" && row.mission_id in QUEST_XP) {
-      missions[row.mission_id] = true;
-      xp += QUEST_XP[row.mission_id] ?? 0;
-    }
-  }
-  return {
-    ok: true,
-    handle,
-    missions,
-    submissions,
-    xp,
-    totalXp: QUEST_TOTAL_XP,
-    humanPass: null as string | null,
-  };
+  return { ok: true, handle, walletMasked: profile ? maskWallet(profile.wallet) : null,
+    missions, submissions, xp, pendingXp, totalXp: QUEST_TOTAL_XP, humanPass: null as string | null };
 }
 
 // Human verification on every submission (whitelist application, quest

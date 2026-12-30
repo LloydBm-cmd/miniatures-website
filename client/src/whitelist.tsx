@@ -89,15 +89,12 @@ export function Whitelist({ questDone }: { questDone: QuestState }) {
   const checkedHandleRef = useRef("");
 
   const totalXp = TASKS.reduce((sum, t) => sum + t.xp, 0);
-  const localXp = TASKS.filter((t) => questDone[t.id]).reduce(
-    (sum, t) => sum + t.xp,
-    0,
-  );
+  void questDone; // approved server XP only; local state never counts
   const serverXp =
     eligibility && eligibility.handle.toLowerCase() === normalizeHandle(handle).toLowerCase()
       ? eligibility.xp
       : 0;
-  const xp = Math.max(localXp, serverXp);
+  const xp = serverXp; // approved XP only, local marks never count
   const bestScore =
     eligibility && eligibility.handle.toLowerCase() === normalizeHandle(handle).toLowerCase()
       ? eligibility.bestScore

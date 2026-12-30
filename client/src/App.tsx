@@ -446,7 +446,7 @@ export function App() {
                 />
                               <Faq
                 q="How are quest tasks verified?"
-                a="Honestly: follow, like, repost, reply, create and explore are self-attested on the honour system, with XP recorded on the server under your handle. The quote tweet mission is link-reviewed: you submit your post link and a human approves it before the XP counts. One human check on load covers every backend submission for 15 minutes, and final whitelist selection is manually reviewed against real X activity, so inflated XP with nothing behind it gets skipped."
+                a="Register your X handle and wallet in the Quests view, do each task, then submit proof from your own account. Every mission is pending manual review and XP counts only after approval. Follow, like and repost are checked by a human opening your proof link, not auto-verified. One handle is bound to one wallet."
               />
 <Faq
                   q="How are whitelist spots chosen?"

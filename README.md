@@ -100,15 +100,16 @@ Endpoints:
   movesUsed, human }`. Returns the entry and its all time rank.
 - `GET /api/quest?handle=somehandle` — saved missions, link submissions
   and XP for a handle.
-- `POST /api/quest` — body `{ handle, missionId, completed, human }`.
-  Completing is idempotent, `completed: false` undoes, XP is computed
-  server side from the fixed mission table. The `quote-tweet` mission
-  cannot be marked done here; it goes through `/api/quote`.
-- `POST /api/quote` — body `{ handle, url, human }`. Quote tweet mission:
-  the URL must be an `x.com` or `twitter.com` status link belonging to
-  the submitting handle. Stored pending human review; the 125 XP counts
-  only after approval. One submission per handle, a new link goes back
-  to pending.
+- `POST /api/quest` — body `{ handle, wallet, missionId, proofUrl, human }`.
+  No mark-done and no instant XP. Handle and EVM wallet are bound 1:1 in
+  `quest_profiles` (also checked against whitelist applications); a
+  different pairing is rejected. Proof must belong to the submitting
+  handle: profile/following/likes link for follow, like and repost
+  missions, own post link for reply, quote, create and explore. Stored
+  pending manual review; XP counts only after approval. Post proof links
+  cannot be recycled across missions.
+- `POST /api/quote` — legacy alias of the above for `quote-tweet`,
+  same wallet and proof rules.
 - `GET /api/human` — which human verification runs: `turnstile` when the
   keys below are configured, `challenge` otherwise.
   `GET /api/human?challenge=1` issues a single use built in check
@@ -135,11 +136,11 @@ lookups.
 
 ### How verification works
 
-- Follow, like, repost, reply, create and explore missions are
-  self-attested on the honor system. There is no automatic X API check
-  behind them, and the site says so on every card.
-- The quote tweet mission is link reviewed: the submitted post is
-  opened by a human before its 125 XP counts.
+- Every mission requires proof from the visitor's own X account and is
+  pending manual review. There is no automatic X API check and no
+  instant XP; a human opens each proof link and checks the follow,
+  like, repost or post before approving. Only approved XP counts
+  toward whitelist eligibility.
 - Every backend submission (quest sync, quote link, leaderboard score,
   whitelist application) requires human verification first: Cloudflare
   Turnstile when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set
@@ -232,19 +233,22 @@ WHERE handle_key = 'somehandle';
 SELECT handle, wallet FROM whitelist_applications
 WHERE status = 'approved' ORDER BY xp_snapshot DESC;
 
--- Quote tweet review queue, oldest first. Open each link, confirm it
--- quotes the pinned or campaign post with a real take, then approve.
-SELECT handle, url, status,
-       datetime(created_at / 1000, 'unixepoch') AS submitted_utc
-FROM quest_submissions
-WHERE status = 'pending'
-ORDER BY created_at ASC;
+-- Quest proof review queue, oldest first. Open each proof link and
+-- check the actual action: follow missions = project/founder in their
+-- following, like = liked campaign post, repost = repost on profile,
+-- reply/quote/create/explore = their own post doing that task.
+SELECT q.handle, p.wallet, q.mission_id, q.url, q.status,
+       datetime(q.created_at / 1000, 'unixepoch') AS submitted_utc
+FROM quest_submissions q
+LEFT JOIN quest_profiles p ON p.handle_key = q.handle_key
+WHERE q.status = 'pending'
+ORDER BY q.created_at ASC;
 
--- Approve or reject one quote link (125 XP counts once approved)
+-- Approve or reject one mission proof (XP counts once approved)
 UPDATE quest_submissions
 SET status = 'approved', updated_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000
-WHERE handle_key = 'somehandle' AND mission_id = 'quote-tweet';
--- swap 'approved' for 'rejected' as needed
+WHERE handle_key = 'somehandle' AND mission_id = 'follow-project';
+-- swap mission_id per mission, 'approved' for 'rejected' as needed
 
 -- Referral counts, who is bringing the crew
 SELECT referral_handle, count(*) AS brought

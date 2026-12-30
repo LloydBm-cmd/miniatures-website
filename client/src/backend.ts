@@ -69,6 +69,8 @@ export type QuestSubmission = {
 
 export type QuestProgressResult = {
   handle: string;
+  walletMasked?: string | null;
+  pendingXp?: number;
   missions: Record<string, boolean>;
   submissions: Record<string, QuestSubmission>;
   xp: number;
@@ -140,15 +142,11 @@ export type BackendTransport = {
   leaderboard: (scope: LeaderboardScope) => Promise<LeaderboardResult>;
   submitScore: (input: SubmitScoreInput) => Promise<SubmitScoreResult>;
   questProgress: (handle: string) => Promise<QuestProgressResult>;
-  setQuestMission: (
+  submitQuestProof: (
     handle: string,
+    wallet: string,
     missionId: string,
-    completed: boolean,
-    human?: HumanProof,
-  ) => Promise<QuestProgressResult>;
-  submitQuoteTweet: (
-    handle: string,
-    url: string,
+    proofUrl: string,
     human?: HumanProof,
   ) => Promise<SubmitQuoteResult>;
   whitelistStatus: (lookup: {
@@ -173,6 +171,7 @@ export class BackendError extends Error {
 }
 
 const HANDLE_KEY = "miniatures-handle-v1";
+const WALLET_KEY = "miniatures-wallet-v1";
 export const HANDLE_EVENT = "miniatures:handle-changed";
 export const SCORE_EVENT = "miniatures:score-submitted";
 export const HUMAN_EVENT = "miniatures:human-pass-changed";
@@ -264,6 +263,13 @@ export function saveHandle(handle: string) {
   window.dispatchEvent(new CustomEvent(HANDLE_EVENT, { detail: clean }));
 }
 
+export function loadWallet(): string {
+  try { return window.localStorage.getItem(WALLET_KEY) ?? ""; } catch { return ""; }
+}
+export function saveWallet(wallet: string) {
+  try { if (wallet.trim()) window.localStorage.setItem(WALLET_KEY, normalizeWallet(wallet)); } catch { /* ignore */ }
+}
+
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -326,20 +332,10 @@ function transport(): BackendTransport {
       apiFetch<QuestProgressResult>(
         `/api/quest?handle=${encodeURIComponent(normalizeHandle(handle))}`,
       ),
-    setQuestMission: (handle, missionId, completed, human) =>
-      apiFetch<QuestProgressResult>("/api/quest", {
+    submitQuestProof: (handle, wallet, missionId, proofUrl, human) =>
+      apiFetch<SubmitQuoteResult>("/api/quest", {
         method: "POST",
-        body: JSON.stringify({
-          handle: normalizeHandle(handle),
-          missionId,
-          completed,
-          human,
-        }),
-      }),
-    submitQuoteTweet: (handle, url, human) =>
-      apiFetch<SubmitQuoteResult>("/api/quote", {
-        method: "POST",
-        body: JSON.stringify({ handle: normalizeHandle(handle), url, human }),
+        body: JSON.stringify({ handle: normalizeHandle(handle), wallet: normalizeWallet(wallet), missionId, proofUrl, human }),
       }),
     whitelistStatus: (lookup) => {
       const params = new URLSearchParams();
@@ -404,22 +400,10 @@ export async function fetchQuestProgress(handle: string) {
   return normalizeQuest(await transport().questProgress(normalizeHandle(handle)));
 }
 
-export async function setQuestMission(
-  handle: string,
-  missionId: string,
-  completed: boolean,
-  human?: HumanProof,
-) {
-  const result = normalizeQuest(
-    await transport().setQuestMission(normalizeHandle(handle), missionId, completed, human),
-  );
+export async function submitQuestProof(handle: string, wallet: string, missionId: string, proofUrl: string, human?: HumanProof) {
+  const result = await transport().submitQuestProof(normalizeHandle(handle), wallet, missionId, proofUrl, human);
   saveHumanPass(result.humanPass);
-  return result;
-}
-
-export async function submitQuoteTweet(handle: string, url: string, human?: HumanProof) {
-  const result = await transport().submitQuoteTweet(normalizeHandle(handle), url, human);
-  saveHumanPass(result.humanPass);
+  saveWallet(wallet);
   return { ...result, quest: normalizeQuest(result.quest) };
 }
 
@@ -433,6 +417,19 @@ export async function applyWhitelist(input: ApplyWhitelistInput) {
   return result;
 }
 
+const STATUS_MISSIONS = new Set(["reply", "quote-tweet", "create", "explore-art"]);
+export function validateProofUrl(raw: string, missionId: string, handle: string): string | null {
+  const value = raw.trim();
+  const status = value.match(/^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{2,24})\/status\/(\d{5,25})(?:[/?#].*)?$/);
+  const profile = value.match(/^https:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{2,24})(?:\/(following|likes|with_replies))?\/?(?:[?#].*)?$/);
+  const match = STATUS_MISSIONS.has(missionId) ? status : profile;
+  if (!match) return STATUS_MISSIONS.has(missionId)
+    ? "Paste the full link to your own X post, like https://x.com/yourhandle/status/1234567890"
+    : "Paste your own X profile link, like https://x.com/yourhandle";
+  if ((match[1] ?? "").toLowerCase() !== normalizeHandle(handle).toLowerCase())
+    return `That proof belongs to @${match[1]}, not @${normalizeHandle(handle)}. Submit proof from your own account.`;
+  return null;
+}
 export function validateQuoteUrl(raw: string, handle: string): string | null {
   const match = raw
     .trim()

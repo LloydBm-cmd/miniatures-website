@@ -1,5 +1,6 @@
 import {
   ApiError,
+  bindQuestProfile,
   QUEST_TOTAL_XP,
   WL_SUGGESTED_XP,
   cleanHandle,
@@ -132,6 +133,7 @@ export async function onRequestPost({ request, env }: PagesContext): Promise<Res
     const now = Date.now();
     await rateLimit(db, request, env, "whitelist-post", 5, now);
     await ensurePlayer(db, handle, handleKey, now);
+    await bindQuestProfile(db, handle, handleKey, wallet, now);
     const eligibility = await whitelistEligibility(db, handle, handleKey);
 
     const byHandle = await findByHandle(db, handleKey);
