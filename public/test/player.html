@@ -72,6 +72,9 @@ var LAST=["Skullcap","Moonpipe","Goldgrin","Nightcap","Starband","Ironjaw","Velv
 var lookP=((parseInt(token,10)||1)-1)*73%(7*12*10*8);
 var lookVariant=VARIANTS[lookP%7],lookColor=COLORWAYS[Math.floor(lookP/7)%12],lookBg=BGLIST[Math.floor(lookP/84)%10],lookAura=AURALIST[Math.floor(lookP/840)%8];
 var lookName=FIRST[(lookP*11)%28]+" "+LAST[(lookP*17+5)%28];
+// Deterministic voice per token, same formula as server metadata:
+// half the Miniatures speak male, half female, always the same one.
+var voiceGender=(((lookP>>3)%2)===0)?'female':'male';
 mv.src="https://miniaturearts.xyz/test/variant-"+lookVariant[0]+".glb";
 mv.poster="https://miniaturearts.xyz/test/poster-"+lookVariant[0]+".jpg";
 mv.alt="Miniature "+lookVariant[1]+" 3D character";
@@ -199,7 +202,7 @@ function chunkText(t){
   return out.length?out:[String(t)];
 }
 function playChunk(text,gen){
-  return fetch('https://miniaturearts.xyz/test/voice?text='+encodeURIComponent(text))
+  return fetch('https://miniaturearts.xyz/test/voice?voice='+voiceGender+'&token='+encodeURIComponent(token)+'&text='+encodeURIComponent(text))
     .then(function(r){if(!r.ok)throw new Error('voice '+r.status);return r.blob();})
     .then(function(blob){
       if(gen!==speechGen)return;
@@ -209,9 +212,17 @@ function playChunk(text,gen){
         voiceAudio.onended=function(){finish(true);};
         voiceAudio.onerror=function(){finish(false);};
         voiceAudio.src=url;voiceAudio.volume=1;
+        // Pitch shaping makes the server voice clearly male or female:
+        // male deeper and a touch slower, female lighter and brighter.
+        try{
+          voiceAudio.preservesPitch=false;
+          voiceAudio.mozPreservesPitch=false;
+          voiceAudio.webkitPreservesPitch=false;
+        }catch(e){}
+        voiceAudio.playbackRate=voiceGender==='male'?0.82:1.08;
         var pr=voiceAudio.play();
         if(pr&&pr.catch)pr.catch(function(){finish(false);});
-        setTimeout(function(){finish(true);},Math.max(6000,text.length*110));
+        setTimeout(function(){finish(true);},Math.max(6000,text.length*110/voiceAudio.playbackRate));
       });
     });
 }
@@ -219,11 +230,19 @@ function synthSay(t,gen,after){
   if(!('speechSynthesis'in window)){if(after)after();return;}
   try{
     var u=new SpeechSynthesisUtterance(t);
-    u.rate=.95;u.pitch=1.1;u.volume=1;u.lang='en-US';
+    u.rate=voiceGender==='male'?.92:1;u.pitch=voiceGender==='male'?.72:1.18;u.volume=1;u.lang='en-US';
     var vs=speechSynthesis.getVoices()||[];
+    var genderNames=voiceGender==='male'
+      ?/male|david|daniel|guy|christopher|eric|brian|matthew|george|arthur|ryan|alex/i
+      :/female|zira|aria|jenny|samantha|amy|joanna|emma|sonia|natasha|karen|moira/i;
+    var englishVoice=null,genderVoice=null;
     for(var i=0;i<vs.length;i++){
-      if(vs[i].lang&&vs[i].lang.toLowerCase().indexOf('en')===0){u.voice=vs[i];u.lang=vs[i].lang;break;}
+      if(!vs[i].lang||vs[i].lang.toLowerCase().indexOf('en')!==0)continue;
+      if(!englishVoice)englishVoice=vs[i];
+      if(genderNames.test(vs[i].name||'')){genderVoice=vs[i];break;}
     }
+    var chosenVoice=genderVoice||englishVoice;
+    if(chosenVoice){u.voice=chosenVoice;u.lang=chosenVoice.lang;}
     var done=false;
     function finish(){if(done||gen!==speechGen)return;done=true;speakingNow=false;if(after)after();}
     u.onend=finish;u.onerror=finish;
@@ -506,7 +525,7 @@ var controlsEl=document.getElementById('controls'),controlsTimer=null,controlsHo
 var CONTROLS_VISIBLE_MS=4500,CONTROLS_HIDDEN_MS=3500;
 function controlsBusy(){
   var fineHover=window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches;
-  return listening||pointerDown||document.hidden||
+  return listening||micRequestPending||pointerDown||document.hidden||
     (fineHover&&controlsEl.matches(':hover'))||controlsEl.contains(document.activeElement);
 }
 function scheduleControlsCycle(ms){
@@ -542,12 +561,37 @@ function showControls(ms){
   scheduleControlsCycle(visibleFor);
 }
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+var micPermissionGranted=false,micRequestPending=false;
+function requestMicrophone(){
+  // Explicit microphone permission request, called directly from the
+  // talk tap so the browser/OpenSea prompt appears immediately.
+  if(micPermissionGranted)return Promise.resolve(true);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
+    return Promise.resolve(false);
+  return navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    micPermissionGranted=true;
+    try{stream.getTracks().forEach(function(track){track.stop();});}catch(e){}
+    return true;
+  }).catch(function(){micPermissionGranted=false;return false;});
+}
 function listenIfAvailable(){if(SR&&conversationActive!==false)startListening();}
 function stopListening(){
   if(recognition){try{recognition.stop();}catch(e){}}
   listening=false;document.getElementById('bTalk').classList.remove('listening');
 }
 function startListening(){
+  if(!SR||listening||micRequestPending)return;
+  micRequestPending=true;showControls(12000);
+  requestMicrophone().then(function(ok){
+    micRequestPending=false;
+    if(!ok){
+      say('I cannot hear you yet. Allow microphone access, then tap the microphone again.');
+      return;
+    }
+    beginRecognition();
+  });
+}
+function beginRecognition(){
   if(!SR||listening)return;
   recognition=new SR();
   recognition.lang='en-US';recognition.interimResults=false;recognition.maxAlternatives=1;
@@ -560,8 +604,10 @@ function startListening(){
   };
   recognition.onerror=function(e){
     listening=false;document.getElementById('bTalk').classList.remove('listening');
-    if(e.error==='not-allowed'||e.error==='service-not-allowed')
-      say('I cannot hear you yet. Allow microphone access, then tap me again.');
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+      micPermissionGranted=false;
+      say('I cannot hear you yet. Allow microphone access, then tap the microphone again.');
+    }
     else if(e.error==='no-speech')
       say('I did not hear anything. Tap me and tell me what you want.',null);
     };
@@ -627,13 +673,21 @@ function handleCommand(raw){
 }
 function talk(){
   if(listening){stopListening();conversationActive=false;say('Alright, I will stop listening. Tap me when you want to talk.');return;}
-  conversationActive=true;spokenGreeting=true;
-  if(!SR){
-    say('Voice chat is not available in this browser yet. Tap me again and I will still dance, sing, and perform for you.');
-    return;
-  }
-  var who=viewerInfo?spokenName(viewerInfo):'';
-  say((who?('Hello '+who+'. '):'Hello. ')+'I am '+lookName+'. What do you want to do today? '+nextAbilityLine(),startListening);
+  conversationActive=true;spokenGreeting=true;showControls(12000);
+  // Talk tap explicitly requests microphone access first, then the
+  // character greets and recognition starts listening for the reply.
+  requestMicrophone().then(function(ok){
+    if(!ok){
+      say('I cannot hear you yet. Allow microphone access, then tap the microphone again. '+nextAbilityLine());
+      return;
+    }
+    if(!SR){
+      say('Microphone is on, but voice chat is not available in this browser yet. Tap me again and I will still dance, sing, and perform for you.');
+      return;
+    }
+    var who=viewerInfo?spokenName(viewerInfo):'';
+    say((who?('Hello '+who+'. '):'Hello. ')+'I am '+lookName+'. What do you want to do today? '+nextAbilityLine(),startListening);
+  });
 }
 
 if('speechSynthesis'in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices();};}

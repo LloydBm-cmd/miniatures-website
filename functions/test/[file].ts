@@ -77,7 +77,10 @@ export function testLook(tokenId: number) {
   const background = TEST_BACKGROUNDS[Math.floor(p / 84) % 10] as string;
   const aura = TEST_AURAS[Math.floor(p / 840) % 8] as string;
   const name = `${FIRST[(p * 11) % 28]} ${LAST[(p * 17 + 5) % 28]}`;
-  return { variant, colorway, background, aura, name };
+  // Deterministic voice per token: exactly half male, half female
+  // across the 178 test tokens. Player uses the same formula.
+  const voice = ((p >> 3) % 2) === 0 ? "female" : "male";
+  return { variant, colorway, background, aura, name, voice };
 }
 
 const HEADERS = {
@@ -202,15 +205,29 @@ export async function onRequestGet(context: {
     // speechSynthesis is unreliable, so the player plays this MP3.
     // Text is length-capped and character-filtered; upstream is a
     // public text-to-speech endpoint. Test collection only.
-    const raw = (new URL(context.request.url).searchParams.get("text") || "")
+    const voiceParams = new URL(context.request.url).searchParams;
+    const raw = (voiceParams.get("text") || "")
       .replace(/[^\p{L}\p{N} ,.!?'’-]/gu, " ")
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 200);
     if (!raw) return new Response("Missing text", { status: 400, headers: HEADERS });
+    // voice=male|female wins; otherwise derive deterministically from
+    // token so each Miniature keeps its own voice. Male uses the
+    // deeper en-GB server voice plus client pitch shaping; female
+    // uses en-US plus lighter pitch shaping in the player.
+    const voiceToken = Number.parseInt(voiceParams.get("token") || "", 10);
+    const requestedVoice = (voiceParams.get("voice") || "").toLowerCase();
+    const voiceGender =
+      requestedVoice === "male" || requestedVoice === "female"
+        ? requestedVoice
+        : Number.isInteger(voiceToken) && voiceToken > 0
+          ? testLook(voiceToken).voice
+          : "female";
+    const voiceLocale = voiceGender === "male" ? "en-GB" : "en-US";
     try {
       const upstream = await fetch(
-        `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(raw)}`,
+        `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${voiceLocale}&q=${encodeURIComponent(raw)}`,
         { headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36" } },
       );
       if (!upstream.ok || !upstream.body) throw new Error(`tts ${upstream.status}`);
@@ -219,6 +236,7 @@ export async function onRequestGet(context: {
           ...HEADERS,
           "Content-Type": "audio/mpeg",
           "Cache-Control": "public, max-age=86400",
+          "X-Miniature-Voice": voiceGender,
         },
       });
     } catch {
@@ -279,7 +297,7 @@ export async function onRequestGet(context: {
         description:
           `Miniatures 3D interactive reveal test on the old collection. ${look.name}, ${look.variant.label} Miniature, ${look.colorway} solid outfit, ${look.background} background, ${look.aura} aura. No two alike. TEST rarity rank #${rarity.rank} of 178, trait score ${rarity.score}. Test asset only, not final 3,333 collection art, rarity or traits.`,
         image: `https://miniaturearts.xyz/test/poster-${look.variant.slug}.jpg`,
-        animation_url: `https://miniaturearts.xyz/test/player.html?token=${tokenId}&v=floatcycle1`,
+        animation_url: `https://miniaturearts.xyz/test/player.html?token=${tokenId}&v=micvoice1`,
         external_url: "https://miniaturearts.xyz",
         attributes: [
           { trait_type: "TEST Rarity Rank", value: rarity.rank, display_type: "number", max_value: 178 },
@@ -292,6 +310,7 @@ export async function onRequestGet(context: {
           { trait_type: "Colorway", value: look.colorway },
           { trait_type: "Background", value: look.background },
           { trait_type: "TEST Aura", value: look.aura },
+          { trait_type: "Voice", value: look.voice === "male" ? "Male" : "Female" },
           { trait_type: "Eyewear", value: look.variant.slug === "top-hat" ? "Round glasses" : "None" },
           { trait_type: "Bandana", value: look.variant.slug === "red-bandana" ? "Red" : "None" },
           { trait_type: "Format", value: "Interactive HTML 3D test" },
