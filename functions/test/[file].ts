@@ -1,5 +1,6 @@
 import { GLB_GZIP_B64 } from "./_glb-data";
 import { POSTER_B64 } from "./_poster-data";
+import { PLAYER_HTML } from "./_player-data";
 
 // Serves the OpenSea GLB test assets at stable public URLs:
 //   /test/miniature-blue-cap-test.glb  (model/gltf-binary)
@@ -64,6 +65,11 @@ export async function onRequestGet(context: {
       },
       { headers: HEADERS },
     );
+  }
+  if (file === "player.html") {
+    return new Response(PLAYER_HTML, {
+      headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" },
+    });
   }
   const tokenMatch = file?.match(/^(\d+)(\.json)?$/);
   if (tokenMatch) {
