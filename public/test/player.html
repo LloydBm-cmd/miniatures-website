@@ -56,6 +56,11 @@ button svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2
 </div>
 <script>
 var q=new URLSearchParams(location.search), token=q.get('token')||'1';
+// OpenSea embeds this player in an iframe that blocks microphone
+// access, so talk falls back to this same page opened directly
+// (talk=1), where the mic prompt works. inFrame tells them apart.
+var inFrame=false;try{inFrame=window.self!==window.top;}catch(e){inFrame=true;}
+var talkMode=q.get('talk')==='1';
 var owner=q.get('owner')||'';
 var ownerInfo=null,viewerInfo=null,isOwner=null,spokenGreeting=false,jokeIdx=-1;
 var mv=document.getElementById('mv'),stage=document.getElementById('stage'),wrap=document.getElementById('wrap');
@@ -598,9 +603,14 @@ function startListening(){
   if(listening)return;
   showControls(12000);
   requestMicrophone().then(function(ok){
-    if(!ok){say(micDeniedLine());return;}
+    if(!ok){
+      if(inFrame)say('Tap the mic. I will open a talk page.');
+      else say(micDeniedLine());
+      return;
+    }
     if(!SR){
-      say('Mic is on. Voice chat does not work here. Tap mic again.');
+      if(inFrame)say('Tap the mic. I will open a talk page.');
+      else say('Mic is on. Voice chat does not work here. Tap mic again.');
       return;
     }
     beginRecognition();
@@ -621,7 +631,8 @@ function beginRecognition(){
     listening=false;document.getElementById('bTalk').classList.remove('listening');
     if(e.error==='not-allowed'||e.error==='service-not-allowed'){
       micPermissionGranted=false;
-      say(micDeniedLine());
+      if(inFrame)say('Tap the mic. I will open a talk page.');
+      else say(micDeniedLine());
     }
     else if(e.error==='no-speech')
       say('I heard no words. Tap mic. Talk to me.',null);
@@ -631,7 +642,7 @@ function beginRecognition(){
   recognition.onend=function(){
     listening=false;document.getElementById('bTalk').classList.remove('listening');showControls();
   };
-  try{recognition.start();}catch(e){listening=false;document.getElementById('bTalk').classList.remove('listening');micPermissionGranted=false;say(micDeniedLine());}
+  try{recognition.start();}catch(e){listening=false;document.getElementById('bTalk').classList.remove('listening');micPermissionGranted=false;if(inFrame)say('Tap the mic. I will open a talk page.');else say(micDeniedLine());}
 }
 function followUp(){
   if(!conversationActive)return;
@@ -688,9 +699,38 @@ function handleCommand(raw){
   replyIdx=(replyIdx+1)%CHAT_REPLIES.length;
   say(CHAT_REPLIES[replyIdx],followUp);
 }
+var talkPageOpened=false;
+function openTalkPage(){
+  if(talkPageOpened)return;
+  talkPageOpened=true;
+  setTimeout(function(){talkPageOpened=false;},4000);
+  var url='https://miniaturearts.xyz/test/player.html?token='+encodeURIComponent(token)+'&talk=1';
+  var w=null;
+  try{w=window.open(url,'_blank');}catch(e){}
+  if(!w){try{window.top.location.href=url;}catch(e){location.href=url;}}
+}
+function greetAndListen(){
+  var who=viewerInfo?spokenName(viewerInfo):'';
+  say((who?('Hello '+who+'. '):'Hello. ')+'I am '+lookName+'. What do you want? '+nextAbilityLine(),startListening);
+}
 function talk(){
   if(listening){stopListening();conversationActive=false;say('Okay. I stop now. Tap me to talk.');return;}
   conversationActive=true;spokenGreeting=true;showControls(12000);
+  if(inFrame){
+    // Brief in-frame try first. OpenSea's frame blocks the mic, so
+    // if it does not open fast, go to the direct talk page while
+    // the tap still counts as a user action for opening it.
+    var settled=false;
+    var timer=setTimeout(function(){
+      if(settled)return;settled=true;openTalkPage();
+    },1500);
+    requestMicrophone().then(function(ok){
+      if(settled)return;settled=true;clearTimeout(timer);
+      if(ok&&SR)greetAndListen();
+      else openTalkPage();
+    });
+    return;
+  }
   // Talk tap explicitly requests microphone access first, then the
   // character greets and recognition starts listening for the reply.
   requestMicrophone().then(function(ok){
@@ -702,9 +742,21 @@ function talk(){
       say('Mic is on. Voice chat does not work here. Tap me. I can dance and sing.');
       return;
     }
-    var who=viewerInfo?spokenName(viewerInfo):'';
-    say((who?('Hello '+who+'. '):'Hello. ')+'I am '+lookName+'. What do you want? '+nextAbilityLine(),startListening);
+    greetAndListen();
   });
+}
+// Direct talk page (opened from OpenSea): ask for the mic at once,
+// then greet and listen. If the browser blocks voice before a tap,
+// the first tap on the art asks again and listens.
+if(talkMode&&!inFrame){
+  setTimeout(function(){
+    conversationActive=true;spokenGreeting=true;showControls(12000);
+    requestMicrophone().then(function(ok){
+      if(!ok){say(micDeniedLine());return;}
+      if(!SR){say('Mic is on. Voice chat does not work here. Tap me. I can dance and sing.');return;}
+      greetAndListen();
+    });
+  },600);
 }
 
 if('speechSynthesis'in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices();};}
