@@ -196,6 +196,35 @@ export async function onRequestGet(context: {
       { headers: HEADERS },
     );
   }
+
+  if (file === "voice") {
+    // Server voice for the player: Android WebView / OpenSea iframe
+    // speechSynthesis is unreliable, so the player plays this MP3.
+    // Text is length-capped and character-filtered; upstream is a
+    // public text-to-speech endpoint. Test collection only.
+    const raw = (new URL(context.request.url).searchParams.get("text") || "")
+      .replace(/[^\p{L}\p{N} ,.!?'’-]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 200);
+    if (!raw) return new Response("Missing text", { status: 400, headers: HEADERS });
+    try {
+      const upstream = await fetch(
+        `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=${encodeURIComponent(raw)}`,
+        { headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36" } },
+      );
+      if (!upstream.ok || !upstream.body) throw new Error(`tts ${upstream.status}`);
+      return new Response(upstream.body, {
+        headers: {
+          ...HEADERS,
+          "Content-Type": "audio/mpeg",
+          "Cache-Control": "public, max-age=86400",
+        },
+      });
+    } catch {
+      return new Response("Voice unavailable", { status: 502, headers: HEADERS });
+    }
+  }
   if (file === "player.html") {
     return new Response(PLAYER_HTML, {
       headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
@@ -250,7 +279,7 @@ export async function onRequestGet(context: {
         description:
           `Miniatures 3D interactive reveal test on the old collection. ${look.name}, ${look.variant.label} Miniature, ${look.colorway} solid outfit, ${look.background} background, ${look.aura} aura. No two alike. TEST rarity rank #${rarity.rank} of 178, trait score ${rarity.score}. Test asset only, not final 3,333 collection art, rarity or traits.`,
         image: `https://miniaturearts.xyz/test/poster-${look.variant.slug}.jpg`,
-        animation_url: `https://miniaturearts.xyz/test/player.html?token=${tokenId}&v=unique2`,
+        animation_url: `https://miniaturearts.xyz/test/player.html?token=${tokenId}&v=voice1`,
         external_url: "https://miniaturearts.xyz",
         attributes: [
           { trait_type: "TEST Rarity Rank", value: rarity.rank, display_type: "number", max_value: 178 },
