@@ -208,29 +208,31 @@ function chunkText(t){
   return out.length?out:[String(t)];
 }
 function playChunk(text,gen){
-  return fetch('https://miniaturearts.xyz/test/voice?voice='+voiceGender+'&token='+encodeURIComponent(token)+'&text='+encodeURIComponent(text))
-    .then(function(r){if(!r.ok)throw new Error('voice '+r.status);return r.blob();})
-    .then(function(blob){
-      if(gen!==speechGen)return;
-      return new Promise(function(resolve,reject){
-        var url=URL.createObjectURL(blob),done=false;
-        function finish(ok){if(done)return;done=true;try{URL.revokeObjectURL(url);}catch(e){}ok?resolve():reject(new Error('audio'));}
-        voiceAudio.onended=function(){finish(true);};
-        voiceAudio.onerror=function(){finish(false);};
-        voiceAudio.src=url;voiceAudio.volume=1;
-        // Pitch shaping makes the server voice clearly male or female:
-        // male deeper and a touch slower, female lighter and brighter.
-        try{
-          voiceAudio.preservesPitch=false;
-          voiceAudio.mozPreservesPitch=false;
-          voiceAudio.webkitPreservesPitch=false;
-        }catch(e){}
-        voiceAudio.playbackRate=voiceGender==='male'?0.82:1.08;
-        var pr=voiceAudio.play();
-        if(pr&&pr.catch)pr.catch(function(){finish(false);});
-        setTimeout(function(){finish(true);},Math.max(6000,text.length*110/voiceAudio.playbackRate));
-      });
-    });
+  // Stream the MP3 straight into the audio element inside the tap
+  // gesture. The old fetch-blob-then-play path lost the user-gesture
+  // chain in Android WebView, so play() was rejected and the player
+  // fell back to silent device speech. Direct src keeps the gesture.
+  return new Promise(function(resolve,reject){
+    if(gen!==speechGen){resolve();return;}
+    if(!voiceAudio){voiceAudio=new Audio();voiceAudio.preload='auto';}
+    var done=false;
+    function finish(ok){if(done)return;done=true;voiceAudio.onended=null;voiceAudio.onerror=null;ok?resolve():reject(new Error('audio'));}
+    voiceAudio.onended=function(){finish(true);};
+    voiceAudio.onerror=function(){finish(false);};
+    voiceAudio.src='https://miniaturearts.xyz/test/voice?voice='+voiceGender+'&token='+encodeURIComponent(token)+'&text='+encodeURIComponent(text);
+    voiceAudio.volume=1;
+    // Pitch shaping makes the server voice clearly male or female:
+    // male deeper and a touch slower, female lighter and brighter.
+    try{
+      voiceAudio.preservesPitch=false;
+      voiceAudio.mozPreservesPitch=false;
+      voiceAudio.webkitPreservesPitch=false;
+    }catch(e){}
+    voiceAudio.playbackRate=voiceGender==='male'?0.82:1.08;
+    var pr=voiceAudio.play();
+    if(pr&&pr.catch)pr.catch(function(){finish(false);});
+    setTimeout(function(){finish(true);},Math.max(8000,text.length*140/voiceAudio.playbackRate));
+  });
 }
 function synthSay(t,gen,after){
   if(!('speechSynthesis'in window)){if(after)after();return;}
@@ -284,9 +286,9 @@ function say(t,after){
       synthSay(chunks.slice(i-1).join(' '),gen,after);
     });
   }
-  // Small delay after stopSpeech() cancel so Android does not swallow
-  // the new utterance/audio start.
-  setTimeout(next,60);
+  // Start now, inside the tap gesture: a timer delay breaks the
+  // gesture chain and Android WebView rejects play() as not allowed.
+  next();
 }
 function spokenName(info,fallback){
   var name=info?(info.username||info.ens||info.walletShort||''):fallback||'';
@@ -350,16 +352,23 @@ function speakAbilities(after){
   showControls(6000);
   say(nextAbilityLine(),after);
 }
-function greetingText(spoken,joke,includeAbilities){joke=joke||nextJoke();var abilities=includeAbilities?(' '+nextAbilityLine()):'';
+function greetingText(spoken,joke,includeAbilities){
+  // Short greeting. Names the viewer when known (OpenSea username,
+  // else ENS, else short wallet). A holder/buyer viewer hears
+  // "I am yours"; a visitor hears the holder named; an unknown
+  // viewer still hears the holder named. Never invents a name.
+  joke=joke||nextJoke();
   var who=viewerInfo?spokenName(viewerInfo):'';
   var ownerWho=ownerInfo?spokenName(ownerInfo):spokenName(null,owner);
-  if(viewerInfo&&isOwner===true)
-    return 'Hello '+who+', I am '+lookName+'. I am yours. What do you want?'+abilities+' '+joke;
-  if(viewerInfo&&isOwner===false)
-    return 'Hello '+who+', I am '+lookName+'. '+(ownerWho?('I belong to '+ownerWho+', '):'')+'You can play with me. What do you want?'+abilities+' '+joke;
-  if(viewerInfo)
-    return 'Hello '+who+', I am '+lookName+'. What do you want?'+abilities+' '+joke;
-  return 'Hello, I am '+lookName+', Number '+token+'. What do you want?'+abilities+' '+joke;
+  if(who&&isOwner===true)
+    return 'Hello '+who+'. I am '+lookName+'. I am yours. What do you want? '+joke;
+  if(who&&isOwner===false)
+    return 'Hello '+who+'. I am '+lookName+'.'+(ownerWho?(' I belong to '+ownerWho+'.'):'')+' What do you want? '+joke;
+  if(who)
+    return 'Hello '+who+'. I am '+lookName+'. What do you want? '+joke;
+  if(ownerWho)
+    return 'Hello. I am '+lookName+'. I belong to '+ownerWho+'. What do you want? '+joke;
+  return 'Hello. I am '+lookName+'. What do you want? '+joke;
 }
 function hello(speak,after,includeAbilities){
   if(!speak)return;
@@ -711,8 +720,7 @@ function openTalkPage(){
   if(!w){try{window.top.location.href=url;}catch(e){location.href=url;}}
 }
 function greetAndListen(){
-  var who=viewerInfo?spokenName(viewerInfo):'';
-  say((who?('Hello '+who+'. '):'Hello. ')+'I am '+lookName+'. What do you want? '+nextAbilityLine(),startListening);
+  say(greetingText(true,nextJoke(),false),startListening);
 }
 function talk(){
   if(listening){stopListening();conversationActive=false;say('Okay. I stop now. Tap me to talk.');return;}
