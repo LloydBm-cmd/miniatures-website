@@ -5,6 +5,7 @@ import {
   clearHumanPass,
   loadHandle,
   loadHumanPass,
+  loadWallet,
   saveHandle,
   submitScore,
   validateHandle,
@@ -145,6 +146,7 @@ function starsFor(level: Level, score: number): number {
 
 type Progress = {
   unlocked: number;
+  currentLevel: number;
   stars: Record<string, number>;
   best: Record<string, number>;
   boosters: { hammer: number; shuffle: number; moves: number };
@@ -152,18 +154,40 @@ type Progress = {
 
 const DEFAULT_PROGRESS: Progress = {
   unlocked: 1,
+  currentLevel: 0,
   stars: {},
   best: {},
   boosters: { hammer: 3, shuffle: 2, moves: 2 },
 };
 
+export function progressKey(): string {
+  try {
+    const wallet = loadWallet().trim().toLowerCase();
+    const handle = loadHandle().trim().toLowerCase().replace(/^@/, "");
+    const identity = wallet || handle;
+    return identity ? `${PROGRESS_KEY}:${identity}` : PROGRESS_KEY;
+  } catch {
+    return PROGRESS_KEY;
+  }
+}
+
 function loadProgress(): Progress {
   try {
-    const raw = window.localStorage.getItem(PROGRESS_KEY);
+    const key = progressKey();
+    // Migrate legacy unscoped progress into the identity scope once.
+    const raw =
+      window.localStorage.getItem(key) ??
+      (key !== PROGRESS_KEY ? window.localStorage.getItem(PROGRESS_KEY) : null);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<Progress>;
+      const unlocked = Math.min(LEVELS.length, Math.max(1, parsed.unlocked ?? 1));
+      // Continue at the highest unlocked level unless a valid saved
+      // current level exists. This fixes the map always showing level 1.
+      const savedCurrent =
+        typeof parsed.currentLevel === "number" ? parsed.currentLevel : unlocked - 1;
       return {
-        unlocked: Math.min(LEVELS.length, Math.max(1, parsed.unlocked ?? 1)),
+        unlocked,
+        currentLevel: Math.min(unlocked - 1, Math.max(0, savedCurrent)),
         stars: parsed.stars ?? {},
         best: parsed.best ?? {},
         boosters: { ...DEFAULT_PROGRESS.boosters, ...(parsed.boosters ?? {}) },
@@ -268,8 +292,12 @@ export function PixelPopPanic() {
     typeof window === "undefined" ? DEFAULT_PROGRESS : loadProgress(),
   );
   const [screen, setScreen] = useState<"map" | "game">("map");
-  const [selectedLevel, setSelectedLevel] = useState(0);
-  const [levelIndex, setLevelIndex] = useState(0);
+  const [selectedLevel, setSelectedLevel] = useState(() =>
+    typeof window === "undefined" ? 0 : loadProgress().currentLevel,
+  );
+  const [levelIndex, setLevelIndex] = useState(() =>
+    typeof window === "undefined" ? 0 : loadProgress().currentLevel,
+  );
   const level = LEVELS[levelIndex] ?? FALLBACK_LEVEL;
 
   const [board, setBoard] = useState<Cell[]>([]);
@@ -321,6 +349,7 @@ export function PixelPopPanic() {
   function saveProgress(next: Progress) {
     setProgress(next);
     try {
+      window.localStorage.setItem(progressKey(), JSON.stringify(next));
       window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(next));
     } catch {
       /* storage unavailable */
@@ -539,6 +568,7 @@ export function PixelPopPanic() {
     const config = LEVELS[index];
     if (!config) return;
     playSound("start");
+    saveProgress({ ...progress, currentLevel: index });
     setLevelIndex(index);
     setSelectedLevel(index);
     setScreen("game");
@@ -717,10 +747,12 @@ export function PixelPopPanic() {
     setPhase(won ? "won" : "lost");
     const key = String(levelIndex);
     const previousStars = progress.stars[key] ?? 0;
+    const nextUnlocked = won
+      ? Math.min(LEVELS.length, Math.max(progress.unlocked, levelIndex + 2))
+      : progress.unlocked;
     const next: Progress = {
-      unlocked: won
-        ? Math.min(LEVELS.length, Math.max(progress.unlocked, levelIndex + 2))
-        : progress.unlocked,
+      unlocked: nextUnlocked,
+      currentLevel: won ? Math.min(LEVELS.length - 1, nextUnlocked - 1) : levelIndex,
       stars: { ...progress.stars, [key]: Math.max(previousStars, stars) },
       best: { ...progress.best, [key]: Math.max(progress.best[key] ?? 0, finalScore) },
       boosters: { ...progress.boosters },
@@ -738,6 +770,7 @@ export function PixelPopPanic() {
       );
     }
     saveProgress(next);
+    setSelectedLevel(next.currentLevel);
   }
 
   async function resolve(
@@ -1189,12 +1222,15 @@ export function PixelPopPanic() {
         scores go on the global leaderboard.
       </p>
 
-      <a
-        href="#game-board"
+      <button
+        type="button"
+        onClick={() => startLevel(progress.currentLevel)}
         className="pixel-btn mt-5 inline-block bg-[var(--pink)] px-7 py-4 font-pixel text-[11px] text-[#3b0a22]"
       >
-        PLAY NOW
-      </a>
+        {progress.unlocked > 1 || progress.currentLevel > 0
+          ? `CONTINUE LEVEL ${progress.currentLevel + 1}`
+          : "PLAY LEVEL 1"}
+      </button>
 
       {screen === "map" ? (
         <div id="game-board" className="mt-6 grid scroll-mt-28 items-start gap-6 lg:grid-cols-[minmax(0,560px)_1fr]">
@@ -1346,7 +1382,7 @@ export function PixelPopPanic() {
 
             <div className="grid gap-3 sm:grid-cols-3">
               <a href={X_URL} target="_blank" rel="noreferrer" className="pixel-btn bg-[var(--accent)] px-4 py-3 text-center font-pixel text-[10px] text-[var(--accent-ink)]">
-                FOLLOW @MINIATUREPIXELS
+                FOLLOW @MINIATURESRH
               </a>
               <a href={DEV_X_URL} target="_blank" rel="noreferrer" className="pixel-btn bg-[var(--pink)] px-4 py-3 text-center font-pixel text-[10px] text-[#3b0a22]">
                 FOLLOW @LLORD_BOOMER
