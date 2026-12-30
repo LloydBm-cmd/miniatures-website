@@ -18,6 +18,8 @@ model-viewer{width:100%;height:100%;--poster-color:transparent}
 button,input{padding:11px 8px;border-radius:999px;border:0;font-size:15px;touch-action:manipulation}
 button{background:#b6ff3c;color:#10240f;font-weight:800;cursor:pointer;min-height:46px}
 button:active{transform:scale(.94);background:#fff}
+#controls button,#bGreet{display:flex;align-items:center;justify-content:center;padding:8px}
+button svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 input{flex:1;min-width:0;text-align:center}
 .small{opacity:.75;font-size:11px;padding:0 10px 8px;margin:0}
 </style></head><body>
@@ -29,16 +31,16 @@ input{flex:1;min-width:0;text-align:center}
 </div></div>
 <div id="msg">Loading your Miniature...</div>
 <div id="controls">
-<button id="bDance" type="button">Dance</button>
-<button id="bWave" type="button">Wave</button>
-<button id="bSpin" type="button">Spin</button>
-<button id="bSing" type="button">Sing lullaby</button>
-<button id="bOutfit" type="button">Change outfit</button>
-<button id="bBg" type="button">Change background</button>
+<button id="bDance" type="button" aria-label="Dance" title="Dance"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="13" cy="4" r="2"/><path d="M13 7l-3 4 3 3-1 6M10 11l-4 2M13 14l4 3M5 4v5M3 6h4"/></svg></button>
+<button id="bWave" type="button" aria-label="Wave" title="Wave"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 12V6a1.5 1.5 0 013 0v5V4a1.5 1.5 0 013 0v7V5a1.5 1.5 0 013 0v8c0 5-3 8-7 8s-6-2-7.5-6L2 10c-.3-1.4 1.5-2.3 2.5-1.2L6 11V7a1.5 1.5 0 013 0"/></svg></button>
+<button id="bSpin" type="button" aria-label="Spin" title="Spin"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 11-2.3-5.6M20 3v5h-5"/></svg></button>
+<button id="bSing" type="button" aria-label="Sing lullaby" title="Sing lullaby"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V6l10-2v11"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/></svg></button>
+<button id="bOutfit" type="button" aria-label="Change outfit" title="Change outfit"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4L3 8l3 3 2-1v10h8V10l2 1 3-3-5-4a4 4 0 01-8 0z"/></svg></button>
+<button id="bBg" type="button" aria-label="Change background" title="Change background"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></button>
 </div>
 <div id="ownerRow">
 <input id="owner" placeholder="Owner OpenSea username" aria-label="Owner OpenSea username">
-<button id="bGreet" type="button">Greet me</button>
+<button id="bGreet" type="button" aria-label="Greet me" title="Greet me"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg></button>
 </div>
 <p class="small">Drag to rotate. Tap a button and watch me move. Final reveal after mint out.</p>
 <script>
