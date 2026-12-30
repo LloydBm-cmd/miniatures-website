@@ -1,6 +1,8 @@
 import { GLB_GZIP_B64 } from "./_glb-data";
 import { POSTER_B64 } from "./_poster-data";
 import { PLAYER_HTML } from "./_player-data";
+import { VARIANT_GLB_GZIP_B64 } from "./_variants-data";
+import { VARIANT_POSTER_B64 } from "./_posters-data";
 
 // Serves the OpenSea GLB test assets at stable public URLs:
 //   /test/miniature-blue-cap-test.glb  (model/gltf-binary)
@@ -49,6 +51,33 @@ function testRarity(tokenId: number) {
   const tier = rank <= 9 ? "Legendary (TEST)" : rank <= 27 ? "Epic (TEST)" : rank <= 71 ? "Rare (TEST)" : "Common (TEST)";
   const hash = (Math.imul(tokenId, 2654435761) >>> 0);
   return { score, rank, tier, aura: TEST_AURAS[hash % TEST_AURAS.length] as string };
+}
+
+
+// Deterministic unique look per token (178 test tokens, no two alike):
+// permuted index p in a 7*12*10*8 combo space guarantees every token a
+// distinct variant+colorway+background+aura combination.
+export const TEST_VARIANTS = [
+  { slug: "blue-cap", label: "Blue face cap", headwear: "Face cap", accessory: "Gold earring" },
+  { slug: "red-bandana", label: "Red bandana", headwear: "Bandana", accessory: "Chain" },
+  { slug: "gold-crown", label: "Gold crown", headwear: "Crown", accessory: "Eye patch" },
+  { slug: "purple-mohawk", label: "Purple mohawk", headwear: "Mohawk", accessory: "Headphones" },
+  { slug: "halo-wings", label: "Halo wings", headwear: "Halo", accessory: "Wings" },
+  { slug: "cowboy-hat", label: "Cowboy hat", headwear: "Cowboy hat", accessory: "Lasso" },
+  { slug: "top-hat", label: "Top hat", headwear: "Top hat", accessory: "Round glasses" },
+];
+export const TEST_COLORWAYS = ["Emerald","Crimson","Royal purple","Cyan ice","Sunset orange","Gold rush","Midnight blue","Hot pink","Lime shock","Teal wave","Burgundy","Silver mist"];
+export const TEST_BACKGROUNDS = ["Green spot","Purple wall","Sunset spot","Blue building spot","Gold wall","Pink alley wall","Teal spot","Night building spot","Orange wall","Mint spot"];
+const FIRST = ["Pip","Nox","Ziggy","Momo","Koda","Rex","Lulu","Bibo","Taz","Nia","Ozo","Femi","Gogo","Halo","Ivy","Juno","Kiki","Loki","Mika","Nero","Ola","Paco","Rumi","Sola","Tito","Uma","Vex","Wren"];
+const LAST = ["Skullcap","Moonpipe","Goldgrin","Nightcap","Starband","Ironjaw","Velvet","Cactus","Comet","Dusk","Ember","Fable","Glint","Harbor","Ink","Jester","Karma","Lantern","Meadow","Nomad","Onyx","Pepper","Quill","Rogue","Sable","Tonic","Umbra","Voyager"];
+export function testLook(tokenId: number) {
+  const p = ((tokenId - 1) * 73) % (7 * 12 * 10 * 8);
+  const variant = TEST_VARIANTS[p % 7] as (typeof TEST_VARIANTS)[number];
+  const colorway = TEST_COLORWAYS[Math.floor(p / 7) % 12] as string;
+  const background = TEST_BACKGROUNDS[Math.floor(p / 84) % 10] as string;
+  const aura = TEST_AURAS[Math.floor(p / 840) % 8] as string;
+  const name = `${FIRST[(p * 11) % 28]} ${LAST[(p * 17 + 5) % 28]}`;
+  return { variant, colorway, background, aura, name };
 }
 
 const HEADERS = {
@@ -140,7 +169,21 @@ export async function onRequestGet(context: {
   }
   if (file === "player.html") {
     return new Response(PLAYER_HTML, {
-      headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" },
+      headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" },
+    });
+  }
+  const variantMatch = file?.match(/^variant-([a-z-]+)\.glb$/);
+  if (variantMatch && VARIANT_GLB_GZIP_B64[variantMatch[1] as string]) {
+    const body = await gunzip(decodeBase64(VARIANT_GLB_GZIP_B64[variantMatch[1] as string] as string));
+    return new Response(body as BodyInit, {
+      headers: { ...HEADERS, "Content-Type": "model/gltf-binary" },
+    });
+  }
+  const posterMatch = file?.match(/^poster-([a-z-]+)\.jpg$/);
+  if (posterMatch && VARIANT_POSTER_B64[posterMatch[1] as string]) {
+    const body = decodeBase64(VARIANT_POSTER_B64[posterMatch[1] as string] as string);
+    return new Response(body as BodyInit, {
+      headers: { ...HEADERS, "Content-Type": "image/jpeg" },
     });
   }
   if (file === "owner") {
@@ -162,34 +205,34 @@ export async function onRequestGet(context: {
   if (tokenMatch) {
     const tokenId = Number.parseInt(tokenMatch[1] as string, 10);
     const rarity = testRarity(tokenId);
+    const look = testLook(tokenId);
     return Response.json(
       {
-        name: `Miniatures #${tokenId}`,
+        name: `Miniatures #${tokenId} \u00b7 ${look.name}`,
         description:
-          `Miniatures 3D interactive reveal test on the old collection. Blue face cap Miniature, no visor, no bandana, solid clothes. TEST rarity rank #${rarity.rank} of 178, trait score ${rarity.score}. Test asset only, not final 3,333 collection art, rarity or traits.`,
-        image: "https://miniaturearts.xyz/test/miniature-blue-cap-poster.png",
+          `Miniatures 3D interactive reveal test on the old collection. ${look.name}, ${look.variant.label} Miniature, ${look.colorway} solid outfit, ${look.background} background, ${look.aura} aura. No two alike. TEST rarity rank #${rarity.rank} of 178, trait score ${rarity.score}. Test asset only, not final 3,333 collection art, rarity or traits.`,
+        image: `https://miniaturearts.xyz/test/poster-${look.variant.slug}.jpg`,
         animation_url: `https://miniaturearts.xyz/test/player.html?token=${tokenId}`,
         external_url: "https://miniaturearts.xyz",
         attributes: [
           { trait_type: "TEST Rarity Rank", value: rarity.rank, display_type: "number", max_value: 178 },
           { trait_type: "TEST Trait Score", value: rarity.score, display_type: "number" },
           { trait_type: "TEST Rarity Tier", value: rarity.tier },
-          { trait_type: "Headwear", value: "Blue face cap" },
-          { trait_type: "Eyes", value: "Glowing" },
-          { trait_type: "Earring", value: "Gold" },
-          { trait_type: "Mouth", value: "Pipe" },
-          { trait_type: "Outfit", value: "Solid jacket" },
-          { trait_type: "TEST Aura", value: rarity.aura },
-          { trait_type: "Background", value: "Green spot" },
-          { trait_type: "Eyewear", value: "None" },
-          { trait_type: "Bandana", value: "None" },
+          { trait_type: "Variant", value: look.variant.label },
+          { trait_type: "Headwear", value: look.variant.headwear },
+          { trait_type: "Accessory", value: look.variant.accessory },
+          { trait_type: "Outfit", value: `${look.colorway} solid jacket` },
+          { trait_type: "Colorway", value: look.colorway },
+          { trait_type: "Background", value: look.background },
+          { trait_type: "TEST Aura", value: look.aura },
+          { trait_type: "Eyewear", value: look.variant.slug === "top-hat" ? "Round glasses" : "None" },
+          { trait_type: "Bandana", value: look.variant.slug === "red-bandana" ? "Red" : "None" },
           { trait_type: "Format", value: "Interactive HTML 3D test" },
         ],
       },
       {
         headers: {
           ...HEADERS,
-          // Short cache so metadata refreshes after baseURI changes land fast.
           "Cache-Control": "public, max-age=300",
         },
       },

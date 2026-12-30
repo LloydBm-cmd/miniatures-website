@@ -20,8 +20,7 @@ button:active{transform:scale(.94);background:#fff}
 button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 </style></head><body>
 <div id="stage"><div id="wrap">
-<model-viewer id="mv" src="https://miniaturearts.xyz/test/miniature-blue-cap-test.glb"
- poster="https://miniaturearts.xyz/test/miniature-blue-cap-poster.png"
+<model-viewer id="mv"
  alt="Miniature blue face cap 3D character" camera-controls
  shadow-intensity="1" environment-image="neutral" exposure="1.05" camera-orbit="0deg 78deg 2.05m" field-of-view="26deg" min-field-of-view="18deg" max-field-of-view="45deg"></model-viewer>
 </div></div>
@@ -40,6 +39,25 @@ var q=new URLSearchParams(location.search), token=q.get('token')||'1';
 var owner=q.get('owner')||'';
 var mv=document.getElementById('mv'),msg=document.getElementById('msg'),stage=document.getElementById('stage'),wrap=document.getElementById('wrap');
 var animId=null,audioCtx=null,origColors=null;
+
+// Deterministic unique look per token, same algorithm as metadata:
+// 7 variants x 12 colorways x 10 backgrounds x 8 auras, no two alike.
+var VARIANTS=[["blue-cap","Blue face cap"],["red-bandana","Red bandana"],["gold-crown","Gold crown"],["purple-mohawk","Purple mohawk"],["halo-wings","Halo wings"],["cowboy-hat","Cowboy hat"],["top-hat","Top hat"]];
+var COLORWAYS=[["Emerald",0],["Crimson",95],["Royal purple",150],["Cyan ice",55],["Sunset orange",125],["Gold rush",35],["Midnight blue",175],["Hot pink",210],["Lime shock",20],["Teal wave",70],["Burgundy",115],["Silver mist",0]];
+var BGLIST=[["Green spot","radial-gradient(circle at 50% 35%,#2f9e5f,#0b2e1a 72%)"],["Purple wall","radial-gradient(circle at 50% 35%,#7c4dff,#160b2e 72%)"],["Sunset spot","radial-gradient(circle at 50% 35%,#ff9f43,#2e160b 72%)"],["Blue building spot","radial-gradient(circle at 50% 35%,#29b6f6,#0b2233 72%)"],["Gold wall","linear-gradient(#f7d154,#8a5a12)"],["Pink alley wall","radial-gradient(circle at 50% 35%,#ff5fa2,#2e0b1c 72%)"],["Teal spot","radial-gradient(circle at 50% 35%,#14b8a6,#06231f 72%)"],["Night building spot","radial-gradient(circle at 50% 35%,#334155,#020617 72%)"],["Orange wall","radial-gradient(circle at 50% 35%,#fb923c,#2e160b 72%)"],["Mint spot","radial-gradient(circle at 50% 35%,#6ee7b7,#06231a 72%)"]];
+var AURALIST=["Green energy","Gold glow","Purple haze","Cyan spark","Sunset flare","Moonlight","Rainbow pulse","Shadow smoke"];
+var FIRST=["Pip","Nox","Ziggy","Momo","Koda","Rex","Lulu","Bibo","Taz","Nia","Ozo","Femi","Gogo","Halo","Ivy","Juno","Kiki","Loki","Mika","Nero","Ola","Paco","Rumi","Sola","Tito","Uma","Vex","Wren"];
+var LAST=["Skullcap","Moonpipe","Goldgrin","Nightcap","Starband","Ironjaw","Velvet","Cactus","Comet","Dusk","Ember","Fable","Glint","Harbor","Ink","Jester","Karma","Lantern","Meadow","Nomad","Onyx","Pepper","Quill","Rogue","Sable","Tonic","Umbra","Voyager"];
+var lookP=((parseInt(token,10)||1)-1)*73%(7*12*10*8);
+var lookVariant=VARIANTS[lookP%7],lookColor=COLORWAYS[Math.floor(lookP/7)%12],lookBg=BGLIST[Math.floor(lookP/84)%10],lookAura=AURALIST[Math.floor(lookP/840)%8];
+var lookName=FIRST[(lookP*11)%28]+" "+LAST[(lookP*17+5)%28];
+mv.src="https://miniaturearts.xyz/test/variant-"+lookVariant[0]+".glb";
+mv.poster="https://miniaturearts.xyz/test/poster-"+lookVariant[0]+".jpg";
+mv.alt="Miniature "+lookVariant[1]+" 3D character";
+stage.style.background=lookBg[1];document.body.style.background=lookBg[1];
+var baseHue=lookColor[1];
+mv.style.filter=baseHue?("saturate(1.35) hue-rotate("+baseHue+"deg)"):"saturate(1.1)";
+
 function say(t,speak){
   msg.textContent=t;
   if(speak&&'speechSynthesis'in window){
@@ -53,12 +71,19 @@ function spokenOwner(){
   if(/^0x[0-9a-fA-F]{4,}/.test(owner)){var w=owner.replace('...','');return 'wallet '+w.slice(0,6).split('').join(' ')+' dot dot dot '+w.slice(-4).split('').join(' ');}
   return owner.replace(/[_.-]+/g,' ');
 }
-function hello(){say(owner?('Hello '+owner+', I am Miniatures #'+token+'. What do you want me to do?'):('Hello, I am Miniatures #'+token+'. What do you want me to do?'));}
+function hello(){say(owner?('Hello '+owner+', I am '+lookName+', Miniatures #'+token+'. What do you want me to do?'):('Hello, I am '+lookName+', Miniatures #'+token+'. What do you want me to do?'));}
 hello();
 fetch('https://miniaturearts.xyz/test/owner?token='+encodeURIComponent(token))
  .then(function(r){return r.ok?r.json():null;})
- .then(function(d){if(d&&!owner){owner=d.username||d.walletShort||'';if(owner)hello();}})
- .catch(function(){});
+ .then(function(d){if(d&&!owner){owner=d.username||d.walletShort||'';if(owner){hello();return;}}if(!owner)ownerRpc();})
+ .catch(function(){if(!owner)ownerRpc();});
+function ownerRpc(){
+  var data='0x6352211e'+(parseInt(token,10)||1).toString(16).padStart(64,'0');
+  fetch('https://rpc.mainnet.chain.robinhood.com',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_call',params:[{to:'0xbfbcb32320e5b713d3d4bc8ab54d82f388be6129',data:data},'latest']})})
+   .then(function(r){return r.json();})
+   .then(function(d){if(d&&d.result&&d.result.length>=42&&!owner){var w='0x'+d.result.slice(-40);owner=w.slice(0,6)+'...'+w.slice(-4);hello();}})
+   .catch(function(){});
+}
 function stopAnim(){if(animId)cancelAnimationFrame(animId);animId=null;wrap.style.transform='';}
 function orbit(){try{var o=mv.getCameraOrbit();return{theta:o.theta,phi:o.phi,radius:o.radius};}catch(e){return{theta:0,phi:1.35,radius:2.6};}}
 function setOrbit(o){try{mv.cameraOrbit=o.theta+'rad '+o.phi+'rad '+o.radius+'m';}catch(e){}}
@@ -143,7 +168,7 @@ function outfit(){
       done=true;
     }
   }catch(e){}
-  mv.style.filter=outfitIdx===0?'':'saturate(1.5) hue-rotate('+(outfitIdx*65)+'deg)';
+  mv.style.filter='saturate(1.45) hue-rotate('+((baseHue+outfitIdx*65)%360)+'deg)';
   say('New outfit: '+outfitNames[outfitIdx]+'. Same Miniature.',true);
   var o=orbit();run(1200,function(p){wrap.style.transform='scale('+(1+Math.sin(p*Math.PI)*.1)+') rotate('+(Math.sin(p*Math.PI*2)*6)+'deg)';
     setOrbit({theta:o.theta+p*Math.PI*2,phi:o.phi,radius:o.radius});});
@@ -154,7 +179,7 @@ var bgs=[
  ['sunset spot','radial-gradient(circle at 50% 35%,#ff9f43,#2e160b 72%)'],
  ['blue building spot','radial-gradient(circle at 50% 35%,#29b6f6,#0b2233 72%)'],
  ['gold wall','linear-gradient(#f7d154,#8a5a12)']];
-var bgIdx=0;
+var bgIdx=Math.floor(lookP/84)%10;
 function bg(){
   bgIdx=(bgIdx+1)%bgs.length;stage.style.background=bgs[bgIdx][1];
   document.body.style.background=bgs[bgIdx][1];
