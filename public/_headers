@@ -12,3 +12,13 @@
 
 /robots.txt
   Cache-Control: public, max-age=86400
+
+/test/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400
+
+/test/miniature-blue-cap-test.glb
+  Content-Type: model/gltf-binary
+
+/test/metadata.json
+  Content-Type: application/json
