@@ -138,8 +138,8 @@ async function ownerLookup(tokenId: number, apiKey?: string) {
       }
     } catch (e) { debug.openseaAccountError = String(e); }
   }
-  if (!wallet) return { wallet: null, walletShort: null, username: null, debug };
-  return { wallet, walletShort: `${wallet.slice(0, 6)}...${wallet.slice(-4)}`, username, debug };
+  if (!wallet) return { wallet: null, walletShort: null, username: null };
+  return { wallet, walletShort: `${wallet.slice(0, 6)}...${wallet.slice(-4)}`, username };
 }
 
 export async function onRequestGet(context: {
