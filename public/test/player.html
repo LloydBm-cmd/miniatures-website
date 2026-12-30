@@ -62,7 +62,7 @@ var q=new URLSearchParams(location.search), token=q.get('token')||'1';
 var inFrame=false;try{inFrame=window.self!==window.top;}catch(e){inFrame=true;}
 var talkMode=q.get('talk')==='1';
 var owner=q.get('owner')||'';
-var ownerInfo=null,viewerInfo=null,isOwner=null,spokenGreeting=false,jokeIdx=-1,rarityInfo=null;
+var ownerInfo=null,viewerInfo=null,isOwner=null,spokenGreeting=false,jokeIdx=-1;
 var mv=document.getElementById('mv'),stage=document.getElementById('stage'),wrap=document.getElementById('wrap');
 var animId=null,audioCtx=null,origColors=null;
 
@@ -685,9 +685,7 @@ function handleCommand(raw){
     say('Sell me? Who will sing for you?',followUp);return;
   }
   if(/\b(rarity|rare|rank|trait|traits|score|tier)\b/.test(t)){
-    if(rarityInfo)say('I am rank '+rarityInfo.rank+' of 178. I am '+rarityInfo.tier+'. My score is '+rarityInfo.score+'.',followUp);
-    else say('My rank is in my traits below.',followUp);
-    return;
+    say('See my traits below.',followUp);return;
   }
   if(/\b(how are you|feeling)\b/.test(t)){
     say('I am small and happy. How are you?',followUp);return;
@@ -702,10 +700,6 @@ function handleCommand(raw){
   replyIdx=(replyIdx+1)%CHAT_REPLIES.length;
   say(CHAT_REPLIES[replyIdx],followUp);
 }
-fetch('https://miniaturearts.xyz/test/'+encodeURIComponent(token)).then(function(r){return r.json();}).then(function(m){
-  var a={};(m.attributes||[]).forEach(function(x){a[x.trait_type]=x.value;});
-  if(a['TEST Rarity Rank'])rarityInfo={rank:a['TEST Rarity Rank'],score:a['TEST Trait Score'],tier:String(a['TEST Rarity Tier']||'').replace(' (TEST)','')};
-}).catch(function(){});
 var talkPageOpened=false;
 function openTalkPage(){
   if(talkPageOpened)return;
