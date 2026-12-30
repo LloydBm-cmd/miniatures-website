@@ -93,44 +93,53 @@ const TEST_CONTRACT = "0xbfbcb32320e5b713d3d4bc8ab54d82f388be6129";
 // (api.opensea.io returns 401 without one); if OPENSEA_API_KEY is set as a
 // Pages secret it is used, otherwise the shortened wallet is returned.
 async function ownerLookup(tokenId: number, apiKey?: string) {
-  const data =
-    "0x6352211e" + tokenId.toString(16).padStart(64, "0");
-  const rpc = await fetch("https://rpc.mainnet.chain.robinhood.com", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "eth_call",
-      params: [{ to: TEST_CONTRACT, data }, "latest"],
-    }),
-  });
-  const rpcJson = (await rpc.json().catch(() => null)) as {
-    result?: string;
-  } | null;
-  const result = rpcJson?.result;
-  if (!result || result.length < 42) return null;
-  const wallet = "0x" + result.slice(-40);
+  let wallet: string | null = null;
   let username: string | null = null;
+  const debug: Record<string, unknown> = { hasApiKey: Boolean(apiKey) };
   if (apiKey) {
     try {
-      const acct = await fetch(
-        `https://api.opensea.io/api/v2/accounts/${wallet}`,
+      const nft = await fetch(
+        `https://api.opensea.io/api/v2/chain/robinhood/contract/${TEST_CONTRACT}/nfts/${tokenId}`,
         { headers: { "x-api-key": apiKey, accept: "application/json" } },
       );
+      debug.openseaNftStatus = nft.status;
+      if (nft.ok) {
+        const j = (await nft.json()) as any;
+        const owners = j?.nft?.owners || j?.owners || [];
+        wallet = owners[0]?.address || j?.nft?.owner || null;
+        username = owners[0]?.username || null;
+      }
+    } catch (e) { debug.openseaNftError = String(e); }
+  }
+  if (!wallet) {
+    try {
+      const data = "0x6352211e" + tokenId.toString(16).padStart(64, "0");
+      const rpc = await fetch("https://rpc.mainnet.chain.robinhood.com", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "User-Agent": "Miniatures/1.0" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: TEST_CONTRACT, data }, "latest"] }),
+      });
+      debug.rpcStatus = rpc.status;
+      const rpcJson = (await rpc.json().catch(() => null)) as { result?: string; error?: unknown } | null;
+      debug.rpcError = rpcJson?.error || null;
+      const result = rpcJson?.result;
+      if (result && result.length >= 42) wallet = "0x" + result.slice(-40);
+    } catch (e) { debug.rpcFetchError = String(e); }
+  }
+  if (wallet && apiKey && !username) {
+    try {
+      const acct = await fetch(`https://api.opensea.io/api/v2/accounts/${wallet}`, {
+        headers: { "x-api-key": apiKey, accept: "application/json" },
+      });
+      debug.openseaAccountStatus = acct.status;
       if (acct.ok) {
         const acctJson = (await acct.json()) as { username?: string };
         username = acctJson.username || null;
       }
-    } catch {
-      username = null;
-    }
+    } catch (e) { debug.openseaAccountError = String(e); }
   }
-  return {
-    wallet,
-    walletShort: `${wallet.slice(0, 6)}...${wallet.slice(-4)}`,
-    username,
-  };
+  if (!wallet) return { wallet: null, walletShort: null, username: null, debug };
+  return { wallet, walletShort: `${wallet.slice(0, 6)}...${wallet.slice(-4)}`, username, debug };
 }
 
 export async function onRequestGet(context: {
@@ -169,7 +178,7 @@ export async function onRequestGet(context: {
   }
   if (file === "player.html") {
     return new Response(PLAYER_HTML, {
-      headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" },
+      headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
     });
   }
   const variantMatch = file?.match(/^variant-([a-z-]+)\.glb$/);
@@ -198,7 +207,7 @@ export async function onRequestGet(context: {
           )
         : null;
     return Response.json(owner ?? { wallet: null, walletShort: null, username: null }, {
-      headers: { ...HEADERS, "Cache-Control": "public, max-age=60" },
+      headers: { ...HEADERS, "Cache-Control": "no-store" },
     });
   }
   const tokenMatch = file?.match(/^(\d+)(\.json)?$/);
