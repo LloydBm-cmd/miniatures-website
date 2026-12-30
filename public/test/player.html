@@ -18,10 +18,13 @@ body{margin:0;font-family:system-ui,sans-serif;background:#0b2e1a;color:#fff;tex
 model-viewer{width:100%;height:100%;--poster-color:transparent}
 .note{position:absolute;font-size:34px;pointer-events:none;animation:floatUp 2.6s ease-out forwards;text-shadow:0 2px 8px #0008}
 @keyframes floatUp{from{transform:translateY(20px) scale(.7);opacity:0}25%{opacity:1}to{transform:translateY(-150px) scale(1.25) rotate(14deg);opacity:0}}
-#controls #controls{position:absolute;inset:0;z-index:4;pointer-events:none;transition:opacity .45s}
+#controls{position:absolute;inset:0;z-index:4;pointer-events:none;transition:opacity .45s}
 #controls.hidden{opacity:0}
 #controls.hidden button{pointer-events:none}
-#controls button{position:absolute;width:42px;height:42px;padding:10px;border-radius:50%;border:0;background:#b6ff3c;color:#10240f;cursor:pointer;pointer-events:auto;box-shadow:0 2px 10px #0006;touch-action:manipulation;display:flex;align-items:center;justify-content:center;transition:transform .35s,opacity .35s}
+#controls button{position:absolute;width:42px;height:42px;padding:10px;border-radius:50%;border:0;background:#b6ff3c;color:#10240f;cursor:pointer;pointer-events:auto;box-shadow:0 2px 10px #0006;touch-action:manipulation;display:flex;align-items:center;justify-content:center;transition:transform .35s,opacity .35s;animation:buttonFloat 3.2s ease-in-out infinite}
+#controls button:nth-child(2n){animation-delay:-1.1s}
+#controls button:nth-child(3n){animation-delay:-2s}
+@keyframes buttonFloat{0%,100%{translate:0 0}50%{translate:0 -5px}}
 #controls button:active{transform:scale(.92);background:#fff}
 #controls.hidden button{transform:scale(.6)}
 #bDance{left:10px;top:10px}
@@ -499,12 +502,44 @@ function greet(){
 }
 
 var listening=false,recognition=null,conversationActive=false,replyIdx=-1;
-var controlsEl=document.getElementById('controls'),hideTimer=null;
-function hideControls(){if(!listening)controlsEl.classList.add('hidden');}
+var controlsEl=document.getElementById('controls'),controlsTimer=null,controlsHoldUntil=0,pointerDown=false;
+var CONTROLS_VISIBLE_MS=4500,CONTROLS_HIDDEN_MS=3500;
+function controlsBusy(){
+  var fineHover=window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches;
+  return listening||pointerDown||document.hidden||
+    (fineHover&&controlsEl.matches(':hover'))||controlsEl.contains(document.activeElement);
+}
+function scheduleControlsCycle(ms){
+  if(controlsTimer)clearTimeout(controlsTimer);
+  controlsTimer=setTimeout(cycleControls,Math.max(250,ms||CONTROLS_VISIBLE_MS));
+}
+function cycleControls(){
+  controlsTimer=null;
+  var holdLeft=controlsHoldUntil-Date.now();
+  if(controlsBusy()||holdLeft>0){
+    controlsEl.classList.remove('hidden');
+    scheduleControlsCycle(holdLeft>0?holdLeft:1000);
+    return;
+  }
+  if(controlsEl.classList.contains('hidden')){
+    controlsEl.classList.remove('hidden');
+    scheduleControlsCycle(CONTROLS_VISIBLE_MS);
+  }else{
+    controlsEl.classList.add('hidden');
+    scheduleControlsCycle(CONTROLS_HIDDEN_MS);
+  }
+}
+function hideControls(){
+  if(controlsBusy()){showControls(1000);return;}
+  controlsHoldUntil=0;
+  controlsEl.classList.add('hidden');
+  scheduleControlsCycle(CONTROLS_HIDDEN_MS);
+}
 function showControls(ms){
+  var visibleFor=ms||4000;
   controlsEl.classList.remove('hidden');
-  if(hideTimer)clearTimeout(hideTimer);
-  hideTimer=setTimeout(hideControls,ms||4000);
+  controlsHoldUntil=Math.max(controlsHoldUntil,Date.now()+visibleFor);
+  scheduleControlsCycle(visibleFor);
 }
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
 function listenIfAvailable(){if(SR&&conversationActive!==false)startListening();}
@@ -603,7 +638,7 @@ function talk(){
 
 if('speechSynthesis'in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices();};}
 mv.addEventListener('load',function(){applyTokenTint();wave(true);});
-function bindBtn(id,fn){document.getElementById(id).addEventListener('click',function(e){e.stopPropagation();unlockAudio();showControls(6000);fn();});}
+function bindBtn(id,fn){document.getElementById(id).addEventListener('click',function(e){e.stopPropagation();unlockAudio();showControls(6000);fn();if(e.currentTarget&&e.currentTarget.blur)e.currentTarget.blur();});}
 bindBtn('bDance',function(){dance(actionDone);});
 bindBtn('bWave',function(){wave(false,actionDone);});
 bindBtn('bSpin',function(){spin(actionDone);});
@@ -616,12 +651,24 @@ showControls(4500);
 var tapStart=null;
 document.addEventListener('pointerdown',function(e){
   unlockAudio();
-  if(e.target&&e.target.closest&&e.target.closest('#controls'))return;
+  pointerDown=true;
   showControls(6000);
+  if(e.target&&e.target.closest&&e.target.closest('#controls'))return;
   tapStart={x:e.clientX,y:e.clientY,t:Date.now()};
 },true);
 document.addEventListener('touchstart',function(){unlockAudio();},{capture:true,passive:true});
+document.addEventListener('pointercancel',function(){
+  pointerDown=false;tapStart=null;showControls(4000);
+},true);
+document.addEventListener('wheel',function(){showControls(4000);},{capture:true,passive:true});
+controlsEl.addEventListener('focusin',function(){showControls(6000);});
+controlsEl.addEventListener('focusout',function(){showControls(4000);});
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden)showControls(4500);
+});
 document.addEventListener('pointerup',function(e){
+  pointerDown=false;
+  showControls(4000);
   if(e.target&&e.target.closest&&e.target.closest('#controls'))return;
   if(!tapStart)return;
   var moved=Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y);
