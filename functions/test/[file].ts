@@ -297,7 +297,7 @@ export async function onRequestGet(context: {
         description:
           `Miniatures 3D interactive reveal test on the old collection. ${look.name}, ${look.variant.label} Miniature, ${look.colorway} solid outfit, ${look.background} background, ${look.aura} aura. No two alike. TEST rarity rank #${rarity.rank} of 178, trait score ${rarity.score}. Test asset only, not final 3,333 collection art, rarity or traits.`,
         image: `https://miniaturearts.xyz/test/poster-${look.variant.slug}.jpg`,
-        animation_url: `https://miniaturearts.xyz/test/player.html?token=${tokenId}&v=micvoice1`,
+        animation_url: `https://miniaturearts.xyz/test/player.html?token=${tokenId}&v=micenforce1`,
         external_url: "https://miniaturearts.xyz",
         attributes: [
           { trait_type: "TEST Rarity Rank", value: rarity.rank, display_type: "number", max_value: 178 },

@@ -561,18 +561,33 @@ function showControls(ms){
   scheduleControlsCycle(visibleFor);
 }
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
-var micPermissionGranted=false,micRequestPending=false;
+var micPermissionGranted=false,micRequestPending=false,micRequestPromise=null;
+function micDeniedLine(){
+  return 'I cannot hear you yet. Allow microphone access, then tap the microphone again and I will ask again.';
+}
 function requestMicrophone(){
-  // Explicit microphone permission request, called directly from the
-  // talk tap so the browser/OpenSea prompt appears immediately.
-  if(micPermissionGranted)return Promise.resolve(true);
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
+  // Enforced on every talk tap: never cache a previous grant as a
+  // shortcut, so a revoked/blocked permission is requested again and
+  // a denial is always spoken, never a silent fail. Concurrent taps
+  // share the one in-flight prompt instead of stacking prompts.
+  if(micRequestPromise)return micRequestPromise;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    micPermissionGranted=false;
     return Promise.resolve(false);
-  return navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+  }
+  micRequestPending=true;
+  micRequestPromise=navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
     micPermissionGranted=true;
     try{stream.getTracks().forEach(function(track){track.stop();});}catch(e){}
     return true;
-  }).catch(function(){micPermissionGranted=false;return false;});
+  }).catch(function(){
+    micPermissionGranted=false;
+    return false;
+  }).then(function(ok){
+    micRequestPending=false;micRequestPromise=null;
+    return ok;
+  });
+  return micRequestPromise;
 }
 function listenIfAvailable(){if(SR&&conversationActive!==false)startListening();}
 function stopListening(){
@@ -580,12 +595,12 @@ function stopListening(){
   listening=false;document.getElementById('bTalk').classList.remove('listening');
 }
 function startListening(){
-  if(!SR||listening||micRequestPending)return;
-  micRequestPending=true;showControls(12000);
+  if(listening)return;
+  showControls(12000);
   requestMicrophone().then(function(ok){
-    micRequestPending=false;
-    if(!ok){
-      say('I cannot hear you yet. Allow microphone access, then tap the microphone again.');
+    if(!ok){say(micDeniedLine());return;}
+    if(!SR){
+      say('Microphone is allowed, but voice chat is not available in this browser yet. Tap the microphone again and I will keep trying.');
       return;
     }
     beginRecognition();
@@ -606,15 +621,17 @@ function beginRecognition(){
     listening=false;document.getElementById('bTalk').classList.remove('listening');
     if(e.error==='not-allowed'||e.error==='service-not-allowed'){
       micPermissionGranted=false;
-      say('I cannot hear you yet. Allow microphone access, then tap the microphone again.');
+      say(micDeniedLine());
     }
     else if(e.error==='no-speech')
-      say('I did not hear anything. Tap me and tell me what you want.',null);
+      say('I did not hear anything. Tap the microphone and tell me what you want.',null);
+    else if(e.error!=='aborted')
+      say('My ears glitched for a moment. Tap the microphone again and I will ask for microphone access again.',null);
     };
   recognition.onend=function(){
     listening=false;document.getElementById('bTalk').classList.remove('listening');showControls();
   };
-  try{recognition.start();}catch(e){listening=false;document.getElementById('bTalk').classList.remove('listening');}
+  try{recognition.start();}catch(e){listening=false;document.getElementById('bTalk').classList.remove('listening');micPermissionGranted=false;say(micDeniedLine());}
 }
 function followUp(){
   if(!conversationActive)return;
@@ -678,7 +695,7 @@ function talk(){
   // character greets and recognition starts listening for the reply.
   requestMicrophone().then(function(ok){
     if(!ok){
-      say('I cannot hear you yet. Allow microphone access, then tap the microphone again. '+nextAbilityLine());
+      say(micDeniedLine()+' '+nextAbilityLine());
       return;
     }
     if(!SR){
