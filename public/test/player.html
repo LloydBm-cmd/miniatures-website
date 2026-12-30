@@ -62,9 +62,8 @@ var baseHue=lookColor[1];
 mv.style.filter=baseHue?("saturate(1.35) hue-rotate("+baseHue+"deg)"):"saturate(1.1)";
 
 function say(t,after){
-  document.getElementById('bTalk').addEventListener('click',talk);
-showControls(4500);
-if('speechSynthesis'in window){
+  if(typeof controlsEl!=='undefined'&&controlsEl)showControls(4500);
+  if('speechSynthesis'in window){
     try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.rate=.92;u.pitch=1.15;u.volume=1;
     var vs=speechSynthesis.getVoices();for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.indexOf('en')===0){u.voice=vs[i];break;}}
     if(after)u.onend=function(){after();};
@@ -112,21 +111,43 @@ function nextJoke(){
   var list=isOwner===true?OWNER_JOKES:isOwner===false?VISITOR_JOKES:UNKNOWN_JOKES;
   jokeIdx=(jokeIdx+1)%list.length;currentJoke=list[jokeIdx];return currentJoke;
 }
-function greetingText(spoken,joke){joke=joke||nextJoke();
+var ABILITY_LINES=[
+ 'I can dance, wave, spin, sing you a lullaby, change my outfit, change my background, tell jokes, and talk with you. What sounds good?',
+ 'Fancy a performance? I can dance or sing. Fancy a new look? I can change my outfit and background. Or tap the microphone and talk to me.',
+ 'Here is what I do best. I dance, I sing, I spin, I joke, and I hold a conversation. Choose one, or surprise me.',
+ 'I am more than a pretty face. Ask me to dance, sing, wave, or spin. I can also change my look and chat for a while.',
+ 'We could dance, hear a lullaby, change my outfit, move to a new background, or simply talk. What are you in the mood for?',
+ 'Tap an icon, or talk to me. I can perform, sing, joke, change my style, and answer back.',
+ 'My talents include dancing, singing, spinning, joking, outfit changes, background changes, and conversation. Pick your favourite.',
+ 'Want fun or calm? I can dance and joke for fun, or sing a lullaby for calm. I can also change my look while we talk.'
+];
+var abilityIdx=-1,lastAbilityAt=0;
+function nextAbilityLine(){
+  abilityIdx=(abilityIdx+1)%ABILITY_LINES.length;
+  return ABILITY_LINES[abilityIdx];
+}
+function speakAbilities(after){
+  var now=Date.now();
+  if(now-lastAbilityAt<900)return;
+  lastAbilityAt=now;
+  showControls(6000);
+  say(nextAbilityLine(),after);
+}
+function greetingText(spoken,joke,includeAbilities){joke=joke||nextJoke();var abilities=includeAbilities?(' '+nextAbilityLine()):'';
   var who=viewerInfo?spokenName(viewerInfo):'';
   var ownerWho=ownerInfo?spokenName(ownerInfo):spokenName(null,owner);
   if(viewerInfo&&isOwner===true)
-    return 'Hello '+who+', I am '+lookName+', your Miniature. What do you want to do today? '+joke;
+    return 'Hello '+who+', I am '+lookName+', your Miniature. What do you want to do today?'+abilities+' '+joke;
   if(viewerInfo&&isOwner===false)
-    return 'Hello '+who+', I am '+lookName+'. '+(ownerWho?('I belong to '+ownerWho+', '):'')+'but you can still play with me. What do you want to do today? '+joke;
+    return 'Hello '+who+', I am '+lookName+'. '+(ownerWho?('I belong to '+ownerWho+', '):'')+'but you can still play with me. What do you want to do today?'+abilities+' '+joke;
   if(viewerInfo)
-    return 'Hello '+who+', I am '+lookName+'. What do you want to do today? '+joke;
-  return 'Hello, I am '+lookName+', Miniatures number '+token+'. What do you want to do today? '+joke;
+    return 'Hello '+who+', I am '+lookName+'. What do you want to do today?'+abilities+' '+joke;
+  return 'Hello, I am '+lookName+', Miniatures number '+token+'. What do you want to do today?'+abilities+' '+joke;
 }
-function hello(speak,after){
+function hello(speak,after,includeAbilities){
   if(!speak)return;
   spokenGreeting=true;
-  say(greetingText(true,nextJoke()),after);
+  say(greetingText(true,nextJoke(),includeAbilities),after);
 }
 function applyIdentity(d){
   if(!d)return;
@@ -285,13 +306,13 @@ function bg(after){
 function greet(){
   conversationActive=true;
   wave(true);
-  if(viewerInfo){hello(true,listenIfAvailable);return;}
+  if(viewerInfo){hello(true,listenIfAvailable,true);return;}
   say('Let me see who is visiting. Connect your wallet if it asks.');
   detectViewer(true).then(function(acct){
-    if(acct){hello(true,listenIfAvailable);}
+    if(acct){hello(true,listenIfAvailable,true);}
     else{
       var joke=nextJoke();
-      say(greetingText(true,joke),listenIfAvailable);spokenGreeting=true;
+      say(greetingText(true,joke,true),listenIfAvailable);spokenGreeting=true;
     }
   });
 }
@@ -335,17 +356,13 @@ function startListening(){
   };
   try{recognition.start();}catch(e){listening=false;document.getElementById('bTalk').classList.remove('listening');}
 }
-var FOLLOW_UPS=[
- 'What next? Dance, sing, joke, or talk to me.',
- 'Your move. What do you want to do today?',
- 'Shall we dance, sing, or hear another joke?',
- 'I am listening. What would you like next?'
-];
-var followIdx=-1;
 function followUp(){
-  if(!conversationActive||!SR)return;
-  followIdx=(followIdx+1)%FOLLOW_UPS.length;
-  say(FOLLOW_UPS[followIdx],startListening);
+  if(!conversationActive)return;
+  speakAbilities(SR?startListening:null);
+}
+function actionDone(){
+  conversationActive=true;
+  speakAbilities(SR?listenIfAvailable:null);
 }
 var CHAT_REPLIES=[
  'Interesting. I may be small, but I have strong opinions about that.',
@@ -389,7 +406,7 @@ function handleCommand(raw){
     say('Flattery will get you a dance. Keep it coming.',followUp);return;
   }
   if(/\b(help|what can you do|options)\b/.test(t)){
-    say('Say dance, sing, joke, spin, wave, outfit, or background. Or simply talk to me.',followUp);return;
+    say(nextAbilityLine(),followUp);return;
   }
   if(/\b(thank|thanks)\b/.test(t)){say('Anytime. That is what a Miniature is for.',followUp);return;}
   replyIdx=(replyIdx+1)%CHAT_REPLIES.length;
@@ -404,26 +421,38 @@ function talk(){
     return;
   }
   var who=viewerInfo?spokenName(viewerInfo):'';
-  say((who?('Hello '+who+'. '):'Hello. ')+'I am '+lookName+'. What do you want to do today? Say dance, sing, joke, or talk to me.',startListening);
+  say((who?('Hello '+who+'. '):'Hello. ')+'I am '+lookName+'. What do you want to do today? '+nextAbilityLine(),startListening);
 }
 
-document.getElementById('bDance').addEventListener('click',function(){showControls();dance();});
-document.getElementById('bWave').addEventListener('click',function(){showControls();wave();});
-document.getElementById('bSpin').addEventListener('click',function(){showControls();spin();});
-document.getElementById('bSing').addEventListener('click',function(){showControls();sing();});
-document.getElementById('bOutfit').addEventListener('click',function(){showControls();outfit();});
-document.getElementById('bBg').addEventListener('click',function(){showControls();bg();});
+document.getElementById('bDance').addEventListener('click',function(){showControls();dance(actionDone);});
+document.getElementById('bWave').addEventListener('click',function(){showControls();wave(false,actionDone);});
+document.getElementById('bSpin').addEventListener('click',function(){showControls();spin(actionDone);});
+document.getElementById('bSing').addEventListener('click',function(){showControls();sing(actionDone);});
+document.getElementById('bOutfit').addEventListener('click',function(){showControls();outfit(actionDone);});
+document.getElementById('bBg').addEventListener('click',function(){showControls();bg(actionDone);});
 document.getElementById('bGreet').addEventListener('click',function(){showControls();greet();});
 document.getElementById('bTalk').addEventListener('click',talk);
 showControls(4500);
 if('speechSynthesis'in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){speechSynthesis.getVoices();};}
 mv.addEventListener('load',function(){wave(true);hello(true);
   setTimeout(function(){try{if(!speechSynthesis.speaking&&!speechSynthesis.pending)spokenGreeting=false;}catch(e){spokenGreeting=false;}},700);});
+var tapStart=null;
 document.addEventListener('pointerdown',function(e){
   if(e.target&&e.target.closest&&e.target.closest('#controls'))return;
   showControls();
-  if(spokenGreeting)return;
+  tapStart={x:e.clientX,y:e.clientY,t:Date.now()};
+},true);
+document.addEventListener('pointerup',function(e){
+  if(e.target&&e.target.closest&&e.target.closest('#controls'))return;
+  if(!tapStart)return;
+  var moved=Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y);
+  var held=Date.now()-tapStart.t;
+  tapStart=null;
+  showControls(6000);
+  if(moved>14||held>600)return;
   conversationActive=true;
-  hello(true,listenIfAvailable);
+  wave(true);
+  if(!spokenGreeting){hello(true,listenIfAvailable,true);return;}
+  speakAbilities(SR?listenIfAvailable:null);
 },true);
 </script></body></html>
