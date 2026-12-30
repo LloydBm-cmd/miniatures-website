@@ -12,6 +12,7 @@ import {
   type HumanProof,
 } from "./backend";
 import { HumanCheck } from "./human-check";
+import { loadProgressRemote, saveProgressRemote, track } from "./engagement";
 import shadow01 from "./assets/miniature-red-bandana-glimpse.svg";
 import shadow02 from "./assets/miniature-blue-cap-glimpse.svg";
 import shadow03 from "./assets/miniature-gold-crown-glimpse.svg";
@@ -359,6 +360,24 @@ export function PixelPopPanic() {
   }, [progress]);
 
   useEffect(() => {
+    void loadProgressRemote<Progress>().then((remote) => {
+      if (!remote) return;
+      setProgress((local) => {
+        const merged: Progress = {
+          unlocked: Math.max(local.unlocked, remote.unlocked ?? 1),
+          currentLevel: Math.max(local.currentLevel, remote.currentLevel ?? 0),
+          stars: { ...remote.stars, ...Object.fromEntries(Object.entries(local.stars).map(([k, v]) => [k, Math.max(v, remote.stars?.[k] ?? 0)])) },
+          best: { ...remote.best, ...Object.fromEntries(Object.entries(local.best).map(([k, v]) => [k, Math.max(v, remote.best?.[k] ?? 0)])) },
+          boosters: local.boosters,
+        };
+        try { window.localStorage.setItem(progressKey(), JSON.stringify(merged)); } catch { /* ignore */ }
+        return merged;
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     const onHandle = (event: Event) => {
       setHandle(String((event as CustomEvent).detail ?? ""));
     };
@@ -371,6 +390,7 @@ export function PixelPopPanic() {
 
   function saveProgress(next: Progress) {
     setProgress(next);
+    saveProgressRemote(next);
     try {
       window.localStorage.setItem(progressKey(), JSON.stringify(next));
       window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(next));
@@ -591,6 +611,7 @@ export function PixelPopPanic() {
     const config = LEVELS[index];
     if (!config) return;
     playSound("start");
+    track("game_start", { level: index + 1 });
     saveProgress({ ...progress, currentLevel: index });
     setLevelIndex(index);
     setSelectedLevel(index);
@@ -793,6 +814,7 @@ export function PixelPopPanic() {
       );
     }
     saveProgress(next);
+    track("game_finish", { level: levelIndex + 1, won, score: finalScore, stars });
     setSelectedLevel(next.currentLevel);
   }
 
@@ -1148,6 +1170,7 @@ export function PixelPopPanic() {
     playSound("click");
     try {
       await navigator.clipboard.writeText(shareText);
+      track("share", { level: levelIndex + 1, score });
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {

@@ -384,6 +384,7 @@ export async function submitScore(input: SubmitScoreInput) {
     handle: normalizeHandle(input.handle),
   });
   saveHumanPass(result.humanPass);
+  void import("./engagement").then((m) => m.track("score_submit", { level: input.level, score: input.score, rank: result.rank }));
   return result;
 }
 
@@ -404,6 +405,7 @@ export async function submitQuestProof(handle: string, wallet: string, missionId
   const result = await transport().submitQuestProof(normalizeHandle(handle), wallet, missionId, proofUrl, human);
   saveHumanPass(result.humanPass);
   saveWallet(wallet);
+  void import("./engagement").then((m) => m.track("quest_submit", { missionId }));
   return { ...result, quest: normalizeQuest(result.quest) };
 }
 
@@ -414,6 +416,7 @@ export function fetchWhitelistStatus(lookup: { handle?: string; wallet?: string 
 export async function applyWhitelist(input: ApplyWhitelistInput) {
   const result = await transport().applyWhitelist(input);
   saveHumanPass(result.humanPass);
+  void import("./engagement").then((m) => m.track("whitelist_apply", {}));
   return result;
 }
 

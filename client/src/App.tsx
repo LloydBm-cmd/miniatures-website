@@ -12,6 +12,7 @@ import type { QuestState } from "./quest";
 /* Heavy views load on demand so the landing teaser paints first. */
 const Studio = lazy(() => import("./studio").then((m) => ({ default: m.Studio })));
 const ArtGlobe = lazy(() => import("./globe").then((m) => ({ default: m.ArtGlobe })));
+import { track } from "./engagement";
 const Quest = lazy(() => import("./quest").then((m) => ({ default: m.Quest })));
 const PixelPopPanic = lazy(() => import("./game").then((m) => ({ default: m.PixelPopPanic })));
 const Leaderboard = lazy(() => import("./leaderboard").then((m) => ({ default: m.Leaderboard })));
@@ -175,6 +176,7 @@ export function App() {
       window.scrollTo({ top: 0 });
     }
     firstViewRef.current = false;
+    track("page_view", { view });
   }, [view]);
 
   const navigate = useCallback((next: ViewId) => {
@@ -201,6 +203,7 @@ export function App() {
 
   function handleCreate(creation: Creation) {
     setCreations((prev) => [creation, ...prev].slice(0, 12));
+    track("studio_create", { kind: creation.kind ?? "creation" });
     setQuestTask("create", true);
   }
 
