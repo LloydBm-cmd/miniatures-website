@@ -8,6 +8,7 @@ import { HumanCheck } from "./human-check";
 
 export type QuestState = Record<string, boolean>;
 const X_URL = "https://x.com/MiniaturesRh";
+const PINNED_URL = "https://x.com/MiniaturesRh/status/2138593510710231543";
 const DEV_X_URL = "https://x.com/Llord_boomer";
 
 type Task = { id: string; title: string; body: string; xp: number; actionLabel: string; href?: string; anchor?: string; color: string; proofLabel: string; proofHint: string; placeholder: string };
@@ -19,16 +20,16 @@ export const TASKS: Task[] = [
   { id: "follow-founder", title: "Follow the founder @Llord_boomer", xp: 100, actionLabel: "FOLLOW THE FOUNDER", href: DEV_X_URL, color: "var(--pink)",
     body: "Follow the founder, then submit your own profile link for review.",
     proofLabel: "Your X profile link", proofHint: "Reviewer checks @Llord_boomer is in your following.", placeholder: "https://x.com/yourhandle/following" },
-  { id: "like-pinned", title: "Like the pinned post", xp: 50, actionLabel: "OPEN THE PROFILE", href: X_URL, color: "var(--cyan)",
+  { id: "like-pinned", title: "Like the pinned post", xp: 50, actionLabel: "OPEN PINNED POST", href: PINNED_URL, color: "var(--cyan)",
     body: "Like the pinned or latest campaign post on the project profile, then submit your likes page link.",
     proofLabel: "Your likes link", proofHint: "Reviewer checks the liked post on your account.", placeholder: "https://x.com/yourhandle/likes" },
-  { id: "repost-pinned", title: "Repost the pinned post", xp: 75, actionLabel: "OPEN THE PROFILE", href: X_URL, color: "#facc15",
+  { id: "repost-pinned", title: "Repost the pinned post", xp: 75, actionLabel: "OPEN PINNED POST", href: PINNED_URL, color: "#facc15",
     body: "Repost the pinned or latest campaign post, then submit your profile link where the repost shows.",
     proofLabel: "Your X profile link", proofHint: "Reviewer checks the repost on your profile.", placeholder: "https://x.com/yourhandle" },
-  { id: "reply", title: "Reply with your take", xp: 75, actionLabel: "JOIN THE REPLIES", href: X_URL, color: "var(--blue)",
+  { id: "reply", title: "Reply with your take", xp: 75, actionLabel: "JOIN THE REPLIES", href: PINNED_URL, color: "var(--blue)",
     body: "Reply to a project post with which shadow you are watching and why. Submit the link to your reply post.",
     proofLabel: "Link to your reply post", proofHint: "Must be a post link from your own handle.", placeholder: "https://x.com/yourhandle/status/..." },
-  { id: "quote-tweet", title: "Quote tweet the campaign post", xp: 125, actionLabel: "OPEN THE PROFILE", href: X_URL, color: "#facc15",
+  { id: "quote-tweet", title: "Quote tweet the campaign post", xp: 125, actionLabel: "OPEN PINNED POST", href: PINNED_URL, color: "#facc15",
     body: "Quote the pinned or campaign post with your own take on the hidden 3D characters. Submit your quote post link.",
     proofLabel: "Link to your quote post", proofHint: "Must be a post link from your own handle.", placeholder: "https://x.com/yourhandle/status/..." },
   { id: "create", title: "Create something in the studio", xp: 150, actionLabel: "OPEN THE STUDIO", anchor: "#studio", color: "var(--pink)",
